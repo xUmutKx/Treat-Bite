@@ -126,7 +126,7 @@ class Player{
   submit(c){
     const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
     const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
-    if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}this.mv={n:'n',e:'e',s:'s',w:'w',north:'n',east:'e',south:'s',west:'w'}[t.toLowerCase()]||null;this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
+    if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}const hit=/^(slap|knee|kick)\b/i.exec(t);if(hit&&this.v3)this.hud?.strike(hit[1].toLowerCase());this.mv={n:'n',e:'e',s:'s',w:'w',north:'n',east:'e',south:'s',west:'w'}[t.toLowerCase()]||null;this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
   }
   char(k){const w=this.charW;if(!w)return;this.charW=null;this.mark();this.busy(true);this.send({k:'char',id:w,key:k})}
   link(w,v){const r=this.req.find(r=>r.id===w&&r.link);if(!r)return;this.mark();this.busy(true);this.send({k:'link',id:w,v})}

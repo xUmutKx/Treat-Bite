@@ -23,12 +23,16 @@ export class Hud{
     const B=[...M.values()].filter(e=>e.named).sort((a,b)=>a.y-b.y||a.x-b.x).map(e=>{const c=h('canvas',{width:72,height:72});try{c.getContext('2d').drawImage(w.cv,e.x*q,e.y*q,e.W*q,e.H*q,0,0,72,72)}catch{}return h('button',{'aria-label':e.named===1?'Button':e.named,onclick:()=>{const r=this.p.req.find(r=>r.id===w.id&&r.mouse);if(r){this.close();this.p.mark();this.p.busy(true);this.p.send({k:'mouse',id:w.id,x:e.x+e.W/2|0,y:e.y+e.H/2|0})}}},c)});
     this.pn.replaceChildren(h('div',{class:'hd2'},h('b',{},'Game buttons'),ib('x','Close',()=>this.close())),h('div',{class:'gg'},...(B.length?B:[h('p',{},'Nothing here right now.')])));this.pn.hidden=false}
   // ---- tap something
-  open(s){if(!this.dlg.hidden)return;this.inv.hidden=true;this.sel=s;const go=([i,l,c,f])=>h('button',{onclick:()=>{if(f)this.strike(f,s);this.cmd(c)}},I(i),h('span',{},l));
+  open(s){if(!this.dlg.hidden)return;this.inv.hidden=true;this.sel=s;const go=([i,l,c,f])=>h('button',{onclick:()=>{this.cmd(c)}},I(i),h('span',{},l));
     this.menu.replaceChildren(h('div',{class:'hd2'},h('b',{},s.name||'',s.state?h('small',{},' '+s.state):null),ib('x','Close',()=>this.close())),h('div',{class:'ac'},...actions.call(this,s).map(go),h('button',{onclick:()=>{this.close();this.p.inp.value=' '+(s.noun||'');this.p.inp.focus();this.p.inp.setSelectionRange(0,0)}},I('kbd'),h('span',{},'Other'))));this.menu.hidden=false}
   // ---- people in the room: quick attacks
-  people(L){const t=L.filter(s=>s.person&&!s.far);this.foes=t;this.at?.remove();this.at=null;if(t.length){const s=t.find(x=>x.who==='enemy')||t[0];this.at=h('div',{class:'vk'},...[['hand','Slap','slap'],['knee','Knee','knee'],['kick','Kick','kick'],['talk','Talk','talk to']].map(([i,l,c])=>ib(i,l,()=>{if(this.p.inp.disabled)return;if(c!=='talk to')this.strike(c,s);this.cmd(c+' '+(s.noun||s.name).toLowerCase())})));this.el.append(this.at)}}
-  // your own leg or arm, cut from your figure exactly as it is dressed right now
-  strike(k,s){navigator.vibrate?.(k==='kick'?28:16);const D=this.dc;setTimeout(()=>this.p.v3?.hit(s),k==='slap'?130:190);if(!D)return;const[x,y,w,hh]=k==='slap'?[0,.24,.3,.36]:k==='knee'?[.2,.5,.32,.3]:[.2,.52,.32,.48],W=D.width,H=D.height,c=h('canvas',{width:W*w|0,height:H*hh|0});c.getContext('2d').drawImage(D,-W*x,-H*y);c.className='limb '+k;this.fx.replaceChildren(c);setTimeout(()=>c.remove(),560)}
+  people(L){this.foes=L.filter(s=>s.person&&!s.far)}
+  // only your hand, knee or foot, cut from your figure as it is dressed right now
+  strike(k,s){const D=this.dc;s??=this.foes?.find(x=>x.who==='enemy')||this.foes?.[0];navigator.vibrate?.(k==='kick'?28:16);setTimeout(()=>s&&this.p.v3?.hit(s),k==='slap'?130:190);if(!D)return;const c=this.limb(D,k);if(!c)return;c.className='limb '+k;this.fx.replaceChildren(c);setTimeout(()=>c.remove(),560)}
+  limb(D,k){const W=D.width,H=D.height,d=D.getContext('2d').getImageData(0,0,W,H).data,on=(x,y)=>d[(y*W+x)*4+3]>60;let x0=W,y0=H,x1=0,y1=0;for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(on(x,y)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<=x0)return null;const w=x1-x0,t=y1-y0;
+    const left=(a,b)=>{let m=W,at=0;for(let y=y0+t*a|0;y<y0+t*b;y++)for(let x=x0;x<m;x++)if(on(x,y)){m=x;at=y;break}return[m,at]};let bx,by,bw,bh;
+    if(k==='slap'){const[x,y]=left(.38,.6);bw=w*.22;bh=t*.11;bx=x;by=y-bh*.55}else{const a=k==='kick'?.875:.66,b=k==='kick'?1:.78;const[x]=left(a,b);bx=x;by=y0+t*a;bw=w*.3;bh=t*(b-a)}
+    const c=h('canvas',{width:Math.max(8,bw|0),height:Math.max(8,bh|0)});c.getContext('2d').drawImage(D,bx,by,bw,bh,0,0,c.width,c.height);return c}
   // ---- questions and "press a key" moments
   talk(d){ // d: {text, opts:[[label,key]], cont} or null
     if(!d){this.dlg.hidden=true;this.el.classList.remove('tk');return}this.close();const who=this.foes?.[0],yn=d.opts&&d.opts.length===2&&/^yes$/i.test(d.opts[0][0]),pic=who?.tex&&h('canvas',{class:'por'});if(pic){const t=who.tex,q=Math.min(t.width,t.height*.42);pic.width=pic.height=160;pic.getContext('2d').drawImage(t,(t.width-q)/2,0,q,q,0,0,160,160)}

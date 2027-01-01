@@ -6,14 +6,17 @@ function kmeans(P,k){ // P: flat lab list -> [l,a,b,spread,share]
   let S;for(let it=0;it<8;it++){S=C.map(()=>[0,0,0,0,0]);for(let i=0;i<n;i++){let b=0,bd=1e9;for(let j=0;j<C.length;j++){const c=C[j],d=(P[i*3]-c[0])**2+(P[i*3+1]-c[1])**2+(P[i*3+2]-c[2])**2;if(d<bd)bd=d,b=j}const s=S[b];s[0]+=P[i*3];s[1]+=P[i*3+1];s[2]+=P[i*3+2];s[3]++;s[4]+=bd}S.forEach((s,j)=>{if(s[3])C[j]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]})}
   return C.map((c,j)=>[...c,Math.sqrt(S[j][4]/Math.max(1,S[j][3])),S[j][3]/n]).filter(c=>c[4]>.012)}
 export function mask(d,W,H){
-  const N=W*H,A=new Uint8Array(N).fill(255);let clear=0;for(let i=0;i<N;i++){A[i]=d[i*4+3];if(d[i*4+3]<128)clear++}
+  const N=W*H,A=new Uint8Array(N);let clear=0;for(let i=0;i<N;i++){A[i]=d[i*4+3];if(d[i*4+3]<128)clear++}
   const trim=()=>{let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<N;i++)if(A[i]>60){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1>x0&&y1>y0?[x0,y0,x1+1,y1+1]:[0,0,W,H]};
   if(clear>N*.04)return{a:A,box:trim(),ok:true};
-  const E=[];for(let x=0;x<W;x++)E.push(x,(H-1)*W+x);for(let y=1;y<H-1;y++)E.push(y*W,y*W+W-1);
-  const med=k=>E.map(i=>d[i*4+k]).sort((a,b)=>a-b)[E.length>>1],c=[med(0),med(1),med(2)],near=i=>Math.abs(d[i*4]-c[0])+Math.abs(d[i*4+1]-c[1])+Math.abs(d[i*4+2]-c[2])<34;
-  if(E.filter(near).length<E.length*.7)return{a:A,box:[0,0,W,H],ok:false};
-  const st=E.filter(near);for(const i of st)A[i]=0;const push=i=>{if(A[i]&&near(i)){A[i]=0;st.push(i)}};
-  while(st.length){const i=st.pop(),x=i%W;if(x)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<N-W)push(i+W)}
+  const dist=(i,j)=>Math.abs(d[i*4]-d[j*4])+Math.abs(d[i*4+1]-d[j*4+1])+Math.abs(d[i*4+2]-d[j*4+2]);
+  const E=[];for(let x=1;x<W-1;x++)E.push(W+x,(H-2)*W+x);for(let y=2;y<H-2;y++)E.push(y*W+1,y*W+W-2);
+  const ref=E.filter((e,k)=>k%6===0),st=[...E];for(const i of E)A[i]=0;
+  const push=(i,j)=>{if(A[i]&&dist(i,j)<15&&ref.some(r=>dist(i,r)<60)){A[i]=0;st.push(i)}};
+  while(st.length){const i=st.pop(),x=i%W;if(x)push(i-1,i);if(x<W-1)push(i+1,i);if(i>=W)push(i-W,i);if(i<N-W)push(i+W,i)}
+  for(let x=0;x<W;x++)A[x]=A[(H-1)*W+x]=0;for(let y=0;y<H;y++)A[y*W]=A[y*W+W-1]=0;
+  let gone=0;for(let i=0;i<N;i++)if(!A[i])gone++;
+  if(gone<N*.18||gone>N*.9){A.fill(255);return{a:A,box:[0,0,W,H],ok:false}}
   return{a:A,box:trim(),ok:true}}
 export async function cutout(blob){
   const bm=await createImageBitmap(blob),k=Math.min(1,512/Math.max(bm.width,bm.height)),W=Math.max(1,bm.width*k|0),H=Math.max(1,bm.height*k|0),q=Math.min(1,170/Math.max(W,H)),w=Math.max(8,W*q|0),h=Math.max(8,H*q|0);
