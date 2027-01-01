@@ -70,8 +70,10 @@ export async function adoptNative(r){const g={id:r.id,name:r.name,title:gname(r.
 export async function importBytes(name,bytes,extra){return importFile(new File([bytes],name),null,extra)}
 export async function removeGame(g){
   live.delete(g.id);if(g.store==='native')TB.delGame(g.id);else if(g.store==='opfs')await(await(await navigator.storage.getDirectory()).getDirectoryHandle('games')).removeEntry(g.id).catch(()=>{});
-  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id),...['names:','uname:','v3:','v3p:','cover:','hot:','btn:'].map(k=>del('meta',k+g.id))]);
+  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id),...['names:','uname:','v3:','v3p:','cover:','hot:','btn:','dims:','run:','ui:'].map(k=>del('meta',k+g.id)),...[0,1,2].flatMap(i=>[del('meta','run:'+g.id+':'+i),del('meta','ui:'+g.id+':'+i)]),tx('meta','readwrite',o=>o.delete(IDBKeyRange.bound('jit:'+g.id,'jit:'+g.id+':~')))]);
 }
+// width and height of every picture, read once: the game asks for them hundreds of times per move
+export async function imgSizes(g,src){const k='dims:'+g.id;let d=await get('meta',k);if(d)return d;if(src.url)try{const r=await fetch(src.url+'/dims');if(r.ok){d=await r.json();if(Array.isArray(d)){await put('meta',k,d);return d}}}catch{}return null}
 // ---- saving files out. parts: Uint8Array | Blob | {off,len} ranges of src
 const b64=a=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.readAsDataURL(new Blob([a]))});
 export async function saveOut(name,parts,src,onp){

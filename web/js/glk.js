@@ -113,6 +113,17 @@ export class Glk{
     case'redraw':for(const x of this.win.values())if(x.type===5)x.last=null;return[6,0,0,0];
     case'sound':return[7,0,i.snd,i.v];case'vol':return[9,0,0,i.v];
     }return null}
+  dump(copy){
+    const W=[...this.win.values()].map(w=>({id:w.id,type:w.type,rock:w.rock,x:w.x,y:w.y,w:w.w,h:w.h,cx:w.cx,cy:w.cy,bg:w.bg,hints:w.hints&&structuredClone(w.hints),echoLine:w.echoLine,born:w.born,cols:w.cols,rows:w.rows,g:w.g&&w.g.map(r=>({c:r.c.slice(),s:r.s.slice(),l:r.l.slice()})),line:w.line&&{...w.line},char:w.char,link:w.link,mouse:w.mouse,last:w.last,dir:w.dir,div:w.div,border:w.border,size:w.size,key:w.key?.id,a:w.a?.id,b:w.b?.id,parent:w.parent?.id,echo:w.echo?.id,s:w.s.id}));
+    const S=[...this.str.values()].map(s=>{const o={...s};if(s.win)o.win=s.win.id;if(copy&&s.d)o.d=s.d.slice(0,s.eof);return o});
+    return{W,S,F:[...this.fref.values()].map(f=>({...f})),C:[...this.sch.values()],root:this.root?.id,cur:this.cur?.id,hints:structuredClone(this.hints),timer:this.timer,id:this.id,wait:this.wait,evq:this.evq.map(e=>[...e]),m:{...this.m}}}
+  load(q){
+    const same=this.win.size===q.W.length&&q.W.every(w=>{const o=this.win.get(w.id);return o&&o.x===w.x&&o.y===w.y&&o.w===w.w&&o.h===w.h});
+    this.win=new Map();this.str=new Map();for(const s of q.S)this.str.set(s.id,{...s});
+    for(const w of q.W)this.win.set(w.id,{...w,hints:w.hints&&structuredClone(w.hints),g:w.g&&w.g.map(r=>({c:r.c.slice(),s:r.s.slice(),l:r.l.slice()})),line:w.line&&{...w.line},ops:[],dirty:w.type===4});
+    const at=i=>this.win.get(i)||null;for(const w of this.win.values()){w.a=at(w.a);w.b=at(w.b);w.key=at(w.key);w.parent=at(w.parent);w.echo=this.str.get(w.echo)||null;w.s=this.str.get(w.s);w.s.win=w}
+    this.fref=new Map(q.F.map(f=>[f.id,{...f}]));this.sch=new Map(q.C.map(c=>[c.id,c]));this.root=at(q.root);this.cur=this.str.get(q.cur)||null;this.hints=structuredClone(q.hints);this.id=Math.max(q.id,this.id);this.wait=q.wait;this.evq=q.evq.map(e=>[...e]);this.m=q.m;this.sounds=[];this.susp=false;this.prompt=null;this.layoutDirty=!same;this.force=true;
+    if(this.timer!==q.timer){this.timer=q.timer;this.h.timer(q.timer)}}
   // snapshot of pending requests, for engine-level rewind
   reqs(){return{wait:this.wait,wins:[...this.win.keys()].join(),cur:this.cur?.id,r:[...this.win.values()].map(w=>[w.id,w.line&&{...w.line},w.char,w.link,w.mouse,w.s?.style,w.s?.link])}}
   setReqs(q){if([...this.win.keys()].join()!==q.wins)return false;for(const[id,l,c,k,m,s,lk]of q.r){const w=this.win.get(id);w.line=l&&{...l};w.char=c;w.link=k;w.mouse=m;w.s.style=s;w.s.link=lk}this.cur=this.str.get(q.cur)||null;this.wait=q.wait;this.force=true;return true}

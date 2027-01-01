@@ -1,12 +1,12 @@
 // The save screen: a list with a picture of the moment, where you were and your own note.
-import {h,I,ib,btn,toast,sheet,ask,input,pick,tr} from './ui.js';import {entries,put,del,saveOut,cfg} from './store.js';
+import {h,I,ib,btn,toast,sheet,ask,input,pick,tr} from './ui.js';import {entries,get,put,del,saveOut,cfg} from './store.js';
 export const isSave=n=>n.endsWith('.glksave');const bare=n=>n.replace(/\.glksave$/,'');
 export const list=async g=>(await entries('files',g.id)).filter(([n])=>isSave(n)).sort((a,b)=>b[1].t-a[1].t);
 const when=t=>{const d=new Date(t),n=new Date(),hm=d.toLocaleTimeString(cfg.lang,{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?tr('Today')+' '+hm:d.toLocaleDateString(cfg.lang,{day:'numeric',month:'short'})+' '+hm};
 // o.load(name) / o.save(name) are left out when that is not possible right now
 export async function saves(g,o){
   const L=h('div'),urls=[];let s;
-  const draw=async()=>{const l=await list(g);L.replaceChildren();if(!l.length)L.append(h('p',{class:'mut'},'No saves yet.'));
+  const draw=async()=>{const l=await list(g);L.replaceChildren();if(o.auto){const A=(await Promise.all([0,1,2].map(async i=>[i,await get('meta','ui:'+g.id+':'+i)]))).filter(x=>x[1]).sort((a,b)=>b[1].t-a[1].t);for(const[i,f]of A){const im=h('div',{class:'sv'},I('clock'));if(f.shot){const u=URL.createObjectURL(f.shot);urls.push(u);im.style.backgroundImage=`url(${u})`;im.replaceChildren()}L.append(h('div',{class:'svr'},h('button',{class:'svm',onclick:()=>{s.close();o.auto(i)}},im,h('div',{},h('b',{},f.place||g.title),h('small',{},tr('Autosave')+' · '+when(f.t))))))}if(A.length&&!l.length)return}if(!l.length)L.append(h('p',{class:'mut'},'No saves yet.'));
     for(const[n,f]of l){const im=h('div',{class:'sv'},I('save'));if(f.shot){const u=URL.createObjectURL(f.shot);urls.push(u);im.style.backgroundImage=`url(${u})`;im.replaceChildren()}
       const main=()=>o.load?(s.close(),o.load(n)):o.save?over():0,over=async()=>{if(await ask('Overwrite',bare(n),'Overwrite')){s.close();o.save(bare(n))}};
       L.append(h('div',{class:'svr'},h('button',{class:'svm',onclick:main},im,h('div',{},h('b',{},f.place||bare(n)),h('small',{},(f.place?bare(n)+' · ':'')+when(f.t)),f.note&&h('small',{class:'nt'},f.note))),ib('more','More',()=>{

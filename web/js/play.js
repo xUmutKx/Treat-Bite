@@ -1,24 +1,27 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
-import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=700;
 export let cur=null;
-export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
+export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;cur.fresh=!!o.fresh;cur.slot=o.slot??-1;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
 const SHAPE={wide:[1280,880],tall:[1040,1120],big:[1600,1000]};
 class Player{
   constructor(g){this.g=g;this.w=new Map();this.req=[];this.hist=[];this.hp=0;this.log=[];this.words=new Set();this.bmp=new Map();this.bmpB=0;this.urls=new Map();this.pend=new Map();this.keyq=[];this.z={k:1,x:0,y:0}}
   async start(){
     const g=this.g;this.src=await source(g);const files=await entries('files',g.id);this.ov=new Map(await entries('ov',g.id));
     const ovImg={};for(const[n,o]of this.ov)ovImg[n]=[o.w,o.h];this.pict=new Map(g.idx.res.filter(e=>e[0]==='Pict').map(e=>[e[1],e]));this.sndx=new Map(g.idx.res.filter(e=>e[0]==='Snd ').map(e=>[e[1],e]));this.chan=new Map();
-    const[texts,story]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id)]);this.nm=new Map();names(g,async()=>story||this.src.bytes(g.idx.story[0],g.idx.story[1])).then(m=>{this.nm=m;if(cfg.v3d)this.view3()}).catch(()=>{});this.l3=(await get('meta','v3:'+g.id))||{it:{},at:{}};this.p3=(await get('meta','v3p:'+g.id))||new Map();this.c3=new Map();this.tools=await loadTools(g);this.packs=await packs(g);
+    const[texts,story,dims]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id),imgSizes(g,this.src)]);this.nm=new Map();this.l3=(await get('meta','v3:'+g.id))||{it:{},at:{}};this.p3=(await get('meta','v3p:'+g.id))||new Map();this.c3=new Map();this.tools=await loadTools(g);this.packs=await packs(g);
     this.ui();if(!history.state?.play)history.pushState({play:1},'');
     this.wk=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});this.wk.onmessage=e=>this.msg(e.data);this.wk.onerror=e=>this.crash(e.message||'Engine failed to start');
-    this.wk.postMessage({t:'init',src:this.src.msg(),idx:g.idx,ovImg,files:files.map(([k,v])=>[k,v.d]),texts,story,metrics:this.metrics(),hot:await get('meta','hot:'+g.id)});this.busy(true);
-    g.last=Date.now();put('games',g.id,g);TB?.keepOn?.(true);
+    this.wk.postMessage({t:'init',src:this.src.msg(),idx:g.idx,ovImg,files:files.map(([k,v])=>[k,v.d]),texts,story,dims,gid:g.id,resume:!this.toLoad&&!this.fresh,slot:this.slot,slotN:Date.now()%3,metrics:this.metrics(),hot:await get('meta','hot:'+g.id)});this.busy(true);
+    g.last=Date.now();put('games',g.id,g);TB?.keepOn?.(true);try{localStorage.tb_open=g.id}catch{}const au=await get('meta','ui:'+g.id+(this.slot>=0?':'+this.slot:''));this.past=au;
     this.vis=()=>{this.wk.postMessage({t:'hide',v:document.hidden});if(document.hidden)this.flushFiles()};document.addEventListener('visibilitychange',this.vis);
     // layout follows the screen in the same frame: the game itself keeps one fixed canvas and never has to redraw
     this.ro=new ResizeObserver(()=>this.fit());this.ro.observe($);
   }
-  stop(){this.flushFiles();this.wk?.terminate();this.ro?.disconnect();clearTimeout(this.v3t);this.v3?.destroy();this.v3=null;document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const b of this.bmp.values())b.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
+  // the text and picture on screen, kept next to the engine's own state
+  keepUi(slot=-1){const m=this.main;if(!m)return;const T=[...m.el.querySelectorAll('.turn')].slice(-8).map(t=>{const c=t.cloneNode(true);c.querySelectorAll('img').forEach(i=>i.remove());return c.innerHTML}).join('\u0001').slice(-60000);const fr=[...this.w.values()].filter(w=>w.type===5&&w.frame.length&&w.frame.length<3000).map(w=>[w.id,w.frame]);const o={h:T,fr,place:this.place(),t:Date.now()};put('meta','ui:'+this.g.id,o).catch(()=>{});if(slot>=0)this.shot().then(shot=>put('meta','ui:'+this.g.id+':'+slot,{...o,shot})).catch(()=>{})}
+  async leave(){if(!this.wk)return;this.wk.postMessage({t:'hide',v:true});await new Promise(r=>setTimeout(r,this.w.size?260:0))}
+  stop(){try{delete localStorage.tb_open}catch{}this.flushFiles();this.wk?.terminate();this.ro?.disconnect();clearTimeout(this.v3t);this.v3?.destroy();this.v3=null;document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const e of this.bmp.values())e.b?.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
   metrics(){const[w,hh]=SHAPE[cfg.shape]||SHAPE.wide;return{w,h:hh,cw:w/118,ch:20,bw:10,bh:20}}
   send(i){this.wk.postMessage({t:'in',i})}
   // ---- chrome
@@ -63,12 +66,13 @@ class Player{
     this.zoomTo();this.caption();this.drawTools(true);this.kb.place();this.placeFloat();this.bottom();
   }
   // ---- first-person view, rebuilt from the map the game draws
+  needNames(){if(!this.nq)this.nq=names(this.g,async()=>await get('meta','story:'+this.g.id)||this.src.bytes(this.g.idx.story[0],this.g.idx.story[1])).then(m=>{this.nm=m;if(cfg.v3d)this.view3()}).catch(e=>console.warn(e))}
   toggle3(v=!cfg.v3d){cfg.v3d=v;saveCfg();if(v&&$.dataset.mode==='text')this.setMode('split');this.view3(true)}
   view3(tell){clearTimeout(this.v3t);this.v3t=setTimeout(async()=>{
     const off=()=>{this.v3?.destroy();this.v3=null;this.v3w=null};if(!cfg.v3d||!$.isConnected||$.hidden)return off();
     const w=[...this.w.values()].filter(w=>w.type===5&&w.frame.length>20).sort((a,b)=>b.frame.length-a.frame.length)[0];this.fg??=new Map();const fig=t=>{let c=this.fg.get(t);if(!c)this.fg.set(t,c=label(t,{fig:1}));return c};
-    const my=this.v3n=(this.v3n||0)+1,t=this.main?.turn?.innerText||'',sc=w&&await build(w,t,n=>this.blob(n),fig,this.nm,this.l3,k=>this.pic3(k)).catch(e=>{console.warn(e);return null});if(my!==this.v3n||!cfg.v3d)return;
-    if(!sc){off();if(tell)toast('The 3D view appears once the game shows its map');return}
+    this.needNames();let why='';const my=this.v3n=(this.v3n||0)+1,t=this.main?.turn?.innerText||'',sc=w&&await build(w,t,n=>this.blob(n),fig,this.nm,this.l3,k=>this.pic3(k)).catch(e=>{console.warn(e);why=String(e.message||e);return null});if(my!==this.v3n||!cfg.v3d)return;
+    if(!sc){off();if(tell)toast(why?'3D: '+why:'The 3D view appears once the game shows its map');return}
     if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled)this.submit(d)},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:cfg.dev&&(o=>this.save3(o)),picture:k=>this.pick3(k)})}catch(e){toast(e.message);cfg.v3d=false;return}
     for(const q of sc.sprites)if(q.slot)q.tap=()=>{if(this.req.find(r=>r.id===w.id&&r.mouse)){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x,y:q.slot.y})}};
     sc.mini={...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q};sc.title=this.place()||sc.roomName.replace(/^\w/,c=>c.toUpperCase());this.v3w=[w,sc.rect];this.place3();this.v3.scene(sc)},tell?0:90)}
@@ -104,7 +108,7 @@ class Player{
   proxy(){ // lets the phone keyboard answer single-key prompts
     let p=this.px;if(!p){p=this.px=h('input',{class:'px','aria-label':'Key',autocapitalize:'off',autocomplete:'off'});p.oninput=()=>{const c=p.value.slice(-1);p.value='';if(c)this.char(c)};$.append(p)}p.focus()}
   help(){const row=b=>h('button',{class:'li',onclick:()=>{s.close();this.quick(b.c)}},toolIcon(b,n=>this.url(n)),h('div',{},b.l,h('small',{},(b.d?tr(b.d)+' · ':'')+b.c)));const s=sheet('Buttons and commands',h('p',{class:'mut'},'Commands ending with … are typed into the box, you finish them. Hold a button to edit it.'),...this.tools.map(row),h('h2',{style:'margin-top:18px'},'Directions'),...DIRS.map(d=>row({l:d[0],c:d[1],d:d[2],i:'cmp'})),h('div',{class:'row'},btn('Edit buttons',()=>{s.close();this.editTools()},'p')))}
-  menu(){const s=sheet(this.g.title,...[['save','Save and load',()=>this.saves()],this.g.key&&!this.inp.disabled&&['key','Enter the subscriber key now',()=>this.useKey()],['hist','Transcript',()=>this.history()],['help','Buttons and commands',()=>this.help()],['cube','3D view',()=>this.toggle3()],['flag','Add-on packs',()=>manage(this.g,async k=>{this.packs=await packs(this.g);this.addon(k)})],['tool','Edit buttons',()=>this.editTools()],['text','Display',()=>this.look()],['kbd',cfg.kbType==='app'?'Use the Android keyboard':'Use the built-in keyboard',()=>{cfg.kbType=cfg.kbType==='app'?'system':'app';cfg.kbOpen=true;saveCfg();this.kbMode();if(cfg.kbType==='system')this.toggleKb(true)}],TB?.rotate&&['rot','Rotate the screen',()=>TB.rotate()],['gear','Engine info',()=>this.wk.postMessage({t:'stat'})],['play','Restart the game',async()=>{if(await ask('Restart the game','The game opens again. Your save files stay.','Restart')){const g=this.g;this.stop();play(g)}}]].filter(Boolean).map(([i,t,f])=>h('button',{class:'li',onclick:()=>{s.close();f()}},I(i),h('div',{},t))))}
+  menu(){const s=sheet(this.g.title,...[['save','Save and load',()=>this.saves()],this.g.key&&!this.inp.disabled&&['key','Enter the subscriber key now',()=>this.useKey()],['hist','Transcript',()=>this.history()],['help','Buttons and commands',()=>this.help()],['cube','3D view',()=>this.toggle3()],['flag','Add-on packs',()=>manage(this.g,async k=>{this.packs=await packs(this.g);this.addon(k)})],['tool','Edit buttons',()=>this.editTools()],['text','Display',()=>this.look()],['kbd',cfg.kbType==='app'?'Use the Android keyboard':'Use the built-in keyboard',()=>{cfg.kbType=cfg.kbType==='app'?'system':'app';cfg.kbOpen=true;saveCfg();this.kbMode();if(cfg.kbType==='system')this.toggleKb(true)}],TB?.rotate&&['rot','Rotate the screen',()=>TB.rotate()],['gear','Engine info',()=>this.wk.postMessage({t:'stat'})],['play','Restart the game',async()=>{if(await ask('Restart the game','The game opens again. Your save files stay.','Restart'))this.again()}]].filter(Boolean).map(([i,t,f])=>h('button',{class:'li',onclick:()=>{s.close();f()}},I(i),h('div',{},t))))}
   look(){const rg=(k,a,b,f)=>{const r=h('input',{type:'range',min:String(a),max:String(b),value:String(cfg[k]),oninput:()=>{cfg[k]=+r.value;saveCfg();f()}});return r},sel=(k,o,f)=>h('select',{class:'in',onchange:e=>{cfg[k]=e.target.value;saveCfg();f()}},...o.map(([v,l])=>h('option',{value:v,selected:cfg[k]===v},l))),sw=(k,f)=>{const b=h('button',{class:'sw',role:'switch','aria-checked':String(!!cfg[k]),onclick:()=>{cfg[k]=!cfg[k];saveCfg();b.setAttribute('aria-checked',String(cfg[k]));f()}});return b};const S=(t,c,d)=>h('div',{class:'set'},h('div',{},t,d&&h('small',{},d)),c);
     sheet('Display',S('Text size',rg('font',11,28,()=>{this.stage.style.fontSize=cfg.font+'px'})),S('Line spacing',rg('line',12,22,()=>this.type())),S('Bold text',sw('bold',()=>this.type())),S('Layout',sel('mode',[['split','Game and text'],['game','Game only'],['text','Text only']],()=>this.fit())),S('Game canvas',sel('shape',[['wide','Wide'],['tall','Tall'],['big','Large map']],()=>{this.metricsNow=this.metrics();this.send({k:'size',m:this.metrics()})}),'Shape the game draws its own interface in'),S('Black game panels',sw('black',()=>this.repaint()),'Dark grey in the game’s own interface becomes pure black'),S('Button bar',sel('toolPos',[['bar','Bottom bar'],['float','Floating'],['off','Hidden']],()=>this.fit())),S('Button size',sel('toolSize',[['s','Small'],['m','Medium'],['l','Large']],()=>this.drawTools())),S('Button labels',sw('toolLbl',()=>this.drawTools())),h('div',{class:'row'},btn('Reset panel sizes',()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()})))}
   type(){this.stage.style.lineHeight=cfg.line/10;this.stage.style.fontWeight=cfg.bold?500:400}
@@ -123,7 +127,7 @@ class Player{
     const C=this.charW,M=this.main,m=this.mn,o=this.opt;let menu=null,opts=null;
     if(C&&M&&$.dataset.mode!=='solo'&&!this.keyq.length){
       const L=[...M.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),T=L.map(x=>x.textContent),tail=T.slice(-6).join('\n');
-      if(at>=0&&L.length>2&&L.length<60)menu={T,at};
+      if(at>=0&&L.length>2&&L.length<60&&T.every(t=>t.length<230)&&T.filter((t,i)=>i!==at&&/^\s{2,}\S/.test(t)).length>=(T.length-1)*.6)menu={T,at};
       else{const nums=T.slice(-14).map(t=>/^\s*[\[(]?(\d)[\]).:]+\s*(.{2,})$/.exec(t)).filter(Boolean);if(nums.length>1)opts=nums.map(x=>[x[2],x[1]]);else if(/\by(es)?\s*(\/|or|,)\s*n(o)?\b/i.test(tail.slice(-170)))opts=[['Yes','y'],['No','n']]}
     }
     this.menu_=!!menu;m.hidden=!menu;M&&(M.el.style.visibility=menu?'hidden':'');
@@ -144,17 +148,21 @@ class Player{
   // ---- messages from the engine
   msg(m){
     switch(m.t){
+    case'state':this.keepUi(m.slot);break;
+    case'resumed':this.resumed=true;toast('Continuing where you left off');break;
+    case'forgot':break;
     case'up':this.update(m);break;
     case'hot':put('meta','hot:'+this.g.id,m.hot);break;
     case'file':this.pend.set(m.name,m.data);clearTimeout(this.ft);this.ft=setTimeout(()=>this.flushFiles(),600);break;
     case'prompt':this.busy(false);this.prompt(m);break;
     case'rewound':if(!m.ok)toast(m.msg);else{const M=this.main;if(M){const t=M.turn,q=t&&t.previousElementSibling;if(q){q.classList.remove('old');M.line=null;if(t.pr){q.append(t.pr);M.line=t.pr}t.remove();M.turn=q;this.bottom()}}navigator.vibrate?.(12)}break;
     case'stat':sheet('Engine info',h('p',{},`${m.stat.fns} functions compiled to WebAssembly in ${Math.round(m.stat.jit)} ms (${m.stat.hot||0} known from earlier).`),h('p',{class:'mut'},`Memory ${Math.round(m.mem/1048576)} MB · ${m.marks} undo points · image cache ${Math.round(this.bmpB/1048576)} MB`));break;
-    case'end':this.req=[];this.inp.disabled=true;this.charW=null;this.busy(false);this.flushFiles();this.bar.hidden=true;this.cont.hidden=false;this.cont.replaceChildren(btn('Play again',()=>{const g=this.g;this.stop();play(g)},'p cont'),btn('Close',()=>history.back()));break;
+    case'end':this.req=[];this.inp.disabled=true;this.charW=null;this.busy(false);this.flushFiles();this.bar.hidden=true;this.cont.hidden=false;this.cont.replaceChildren(btn('Play again',()=>this.again(),'p cont'),btn('Close',()=>history.back()));break;
     case'err':this.crash(m.msg,m.pc);
     }
   }
-  crash(msg,pc){this.busy(false);this.flushFiles();const s=sheet('The game stopped',h('p',{},msg),pc&&h('p',{class:'path'},'pc 0x'+pc),h('div',{class:'row'},btn('Restart',()=>{s.close();const g=this.g;this.stop();play(g)},'p'),btn('Close',()=>{s.close();history.back()})))}
+  again(){const g=this.g;this.stop();play(g,{fresh:true})}
+  crash(msg,pc){this.busy(false);this.flushFiles();const s=sheet('The game stopped',h('p',{},msg),pc&&h('p',{class:'path'},'pc 0x'+pc),h('div',{class:'row'},btn('Restart',()=>{s.close();this.again()},'p'),btn('Close',()=>{s.close();history.back()})))}
   async flushFiles(){const J=[...this.pend];this.pend.clear();await Promise.all(J.map(([n,d])=>d?put('files',[this.g.id,n],{d,t:Date.now(),...(n.endsWith('.glksave')?this.meta:null)}):del('files',[this.g.id,n])))}
   // a small picture of the moment for the save list
   async shot(){let W=480,H=300,c=h('canvas',{width:W,height:H}),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);const fit=s=>{const k=Math.max(W/s.width,H/s.height);x.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k)};try{const g=this.gfxWins().filter(w=>w.cv&&w.cv.width>40).sort((a,b)=>b.cv.width*b.cv.height-a.cv.width*a.cv.height)[0];if(this.v3){this.v3.draw();fit(this.v3.cv)}else if(g){const s=g.cv,k=Math.min(W/s.width,H/s.height);x.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k)}else return null;return await new Promise(r=>c.toBlob(r,'image/webp',.8))}catch{return null}}
@@ -165,7 +173,7 @@ class Player{
   useKey(){if(!this.g.key)return toast('Write your key under Customize on the home screen first');this.keyN=0;this.quick('update donators password')}
   menuFind(re){const C=this.charW,L=this.main&&C?[...this.main.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()):[],at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),to=L.findIndex(x=>re.test(x.textContent));return at>=0&&to>=0?to-at:null}
   doLoad(n){const b=n.replace(/\.glksave$/,'');if(!this.inp.disabled)return this.auto(b,'restore');const k=this.menuFind(/^\s*>?\s*(restore|load)\b.*(save|game)/i);if(k!==null){this.auto(b);return k?this.menuGo(k):this.char('enter')}this.toLoad=n;toast('It loads as soon as the game accepts commands')}
-  async saves(){await this.flushFiles();const can=!this.inp.disabled;saves(this.g,{load:n=>this.doLoad(n),save:can&&(async n=>{this.auto(n,'save')}),name:this.newName(),renamed:(a,b,f)=>this.wk.postMessage({t:'files',del:a,add:b,d:f?.d})})}
+  async saves(){await this.flushFiles();const can=!this.inp.disabled;saves(this.g,{auto:k=>{const g=this.g;this.stop();play(g,{slot:k})},load:n=>this.doLoad(n),save:can&&(async n=>{this.auto(n,'save')}),name:this.newName(),renamed:(a,b,f)=>this.wk.postMessage({t:'files',del:a,add:b,d:f?.d})})}
   // the supporter key question: typed in once on the home screen, answered here
   askKey(L,C){const k=this.g.key;if(!k||!this.main||this.keyN>=2||L&&this.inp.value)return false;const t=(this.main.turn?.innerText||'').slice(-700),re=this.g.keyOn?new RegExp(this.g.keyOn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):/seven.digit number|7.digit number|(password|subscriber|supporter|donator|unlock|access)[^\n]{0,60}(key|code|password|enter|type)|(enter|type|what is)[^\n]{0,80}(password|key\b(?! to)|code)/i;if(!re.test(t)||/password successfully/i.test(t)||/press (any|a) key|not recognised|not understood/i.test(t.slice(-160)))return false;this.keyN=(this.keyN||0)+1;toast('Key filled in');if(L){this.submit(k)}else{this.keyq=[...k,'enter'];this.char(this.keyq.shift())}return true}
   async prompt(m){
@@ -179,6 +187,7 @@ class Player{
   update(m){
     if(m.ms){this.msB.textContent=m.ms<10?m.ms.toFixed(1)+' ms':Math.round(m.ms)+' ms'}
     if(m.wins)this.layout(m.wins);let text=false;
+    if(this.resumed&&this.past&&this.main){const p=this.past;this.past=null;this.resumed=false;const el=this.main.el;el.replaceChildren();p.h.split('\u0001').forEach((x,i,a)=>{const t=h('div',{class:'turn'+(i<a.length-1?' old':''),html:x});el.append(t);this.main.turn=t});const ls=this.main.turn.querySelectorAll('.ln');this.main.line=ls[ls.length-1]||null;this.pl=p.place;for(const[id,f]of p.fr){const w=this.w.get(id);if(w){w.frame=f;w.ops=[];w.stale=true;this.paint(w)}}text=true;if(cfg.v3d)this.view3()}
     for(const c of m.c){const w=this.w.get(c.id);if(!w)continue;if(c.ops){if(this.addBuf(w,c.ops)&&w===this.main)text=true}else if(c.grid)this.drawGrid(w,c.grid);else if(c.gfx)this.addGfx(w,c.gfx)}
     for(const s of m.snd)this.sound(s);
     this.req=m.req;const L=m.req.find(r=>r.line),C=!L&&m.req.find(r=>r.char);this.inp.disabled=!L;this.charW=C?C.id:null;if(L||C)this.busy(false);
@@ -245,25 +254,29 @@ class Player{
   addGfx(w,ops){for(const o of ops){if(o[0]==='f'&&o[2]<=0&&o[3]<=0&&o[2]+o[4]>=w.x.w&&o[3]+o[5]>=w.x.h){w.ops=[];w.frame=[];w.stale=true}w.ops.push(o);w.frame.push(o)}if(w.frame.length>6000)w.frame.splice(0,w.frame.length-6000);this.paint(w);if(cfg.v3d)this.view3()}
   async paint(w){
     if(w.painting){w.again=true;return}w.painting=true;
-    try{do{w.again=false;const all=w.stale,ops=all?w.frame.slice():w.ops;w.ops=[];w.stale=false;if(w.nq){[w.cv.width,w.cv.height,w.q]=w.nq;w.nq=null}const q=w.q||1;
-      const jobs=ops.map(o=>o[0]==='i'?this.bitmap(o[1],o[4]*q,o[5]*q):null),wait=jobs.filter(j=>j&&j.then);
-      if(wait.length){const done=Promise.all(wait);if(await Promise.race([done.then(()=>1),new Promise(r=>setTimeout(r,140))])!==1){this.load.classList.add('on');done.then(()=>{this.load.classList.remove('on');w.stale=true;this.paint(w)})}}
-      if(w.again&&w.stale)continue;this.draw(w,ops,q)}while(w.again||w.ops.length||w.stale)}finally{w.painting=false}
+    try{do{
+      w.again=false;const q=w.nq?w.nq[2]:w.q||1,all=()=>w.stale||w.nq?w.frame:w.ops,need=new Map();for(const o of all())if(o[0]==='i'){const e=need.get(o[1]);if(!e||e[0]<o[4]*q)need.set(o[1],[o[4]*q,o[5]*q])}
+      const wait=[...need].map(([n,[a,b]])=>this.bitmap(n,a,b)).filter(p=>p.then);
+      if(wait.length){const done=Promise.all(wait);let on=setTimeout(()=>this.load.classList.add('on'),250);await Promise.race([done,new Promise(r=>setTimeout(r,w.shown?8000:1500))]);clearTimeout(on);this.load.classList.remove('on');if([...need.keys()].some(n=>this.bmp.get(n)?.p))done.then(()=>{w.stale=true;this.paint(w)})}
+      if(w.again)continue; // something newer arrived: paint only that
+      const full=w.stale||w.nq,ops=full?w.frame.slice():w.ops;w.ops=[];w.stale=false;if(w.nq){const[W,H,k]=w.nq;w.nq=null;w.cv.width=W;w.cv.height=H;w.q=k}
+      this.draw(w,ops,w.q||1);w.shown=true}while(w.again||w.ops.length||w.stale||w.nq)}finally{w.painting=false}
   }
-  draw(w,ops,x){const c=w.ctx,bk=cfg.black;c.imageSmoothingQuality='high';for(const o of ops){if(o[0]==='f'){let v=o[1]&0xffffff;if(bk&&(v>>16)<0x3a&&(v>>8&255)<0x3a&&(v&255)<0x3a)v=0;c.fillStyle='#'+v.toString(16).padStart(6,'0');c.fillRect(o[2]*x,o[3]*x,o[4]*x,o[5]*x)}else{const b=this.bmp.get(this.bk(o[1],o[4]*x,o[5]*x));if(b&&!b.then)try{c.drawImage(b,o[2]*x,o[3]*x,o[4]*x,o[5]*x)}catch{}}}}
+  draw(w,ops,x){const c=w.ctx,bk=cfg.black;c.imageSmoothingQuality='medium';for(const o of ops){if(o[0]==='f'){let v=o[1]&0xffffff;if(bk&&(v>>16)<0x3a&&(v>>8&255)<0x3a&&(v&255)<0x3a)v=0;c.fillStyle='#'+v.toString(16).padStart(6,'0');c.fillRect(o[2]*x,o[3]*x,o[4]*x,o[5]*x)}else{const b=this.bmp.get(o[1])?.b;if(b)try{c.drawImage(b,o[2]*x,o[3]*x,o[4]*x,o[5]*x)}catch{}}}}
   bk(n,w,hh){return n+':'+Math.max(1,Math.ceil(w))+':'+Math.max(1,Math.ceil(hh))}
   async blob(n){const o=this.ov.get(n);if(o)return o.blob;const e=this.pict.get(n);return e?this.src.blob(e[3],e[4],mime(e[2])):null}
   async url(n){if(this.urls.has(n))return this.urls.get(n);const b=await this.blob(n).catch(()=>null);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(n,u);if(this.urls.size>160){const k=this.urls.keys().next().value;URL.revokeObjectURL(this.urls.get(k));this.urls.delete(k)}return u}
+  // one decoded copy per picture, kept at the largest size asked for. Returns a promise only when there is nothing to draw yet
   bitmap(n,w,hh){
-    const k=this.bk(n,w,hh),c=this.bmp.get(k);if(c){this.bmp.delete(k);this.bmp.set(k,c);return c}w=Math.max(1,Math.ceil(w));hh=Math.max(1,Math.ceil(hh));
-    const p=(async()=>{const b=await this.blob(n);if(!b){this.bmp.set(k,{});return null}const i=await createImageBitmap(b,{resizeWidth:w,resizeHeight:hh,resizeQuality:'high'});this.bmp.set(k,i);this.bmpB+=w*hh*4;
-      if(this.bmpB>cfg.cache*1048576)for(const[o,v]of this.bmp){if(this.bmpB<=cfg.cache*943718||this.bmp.size<40)break;if(v.then)continue;this.bmp.delete(o);this.bmpB-=(v.width||0)*(v.height||0)*4}return i})().catch(e=>{console.warn('image',n,e);this.bmp.set(k,{});return null});
-    this.bmp.set(k,p);return p;
-  }
+    w=Math.max(1,Math.ceil(w));hh=Math.max(1,Math.ceil(hh));let e=this.bmp.get(n);if(e){this.bmp.delete(n);this.bmp.set(n,e);if(e.none||e.w>=w*.8)return e.b||e.none?e:e.p;if(e.b){if(!e.up){e.up=1;this.grow(n,e,w,hh)}return e}return e.p}
+    e={w,h:hh,b:null};this.bmp.set(n,e);e.p=this.dec(n,w,hh).then(b=>{e.p=null;if(b){e.b=b;this.fit2(w*hh*4)}else e.none=true});return e.p}
+  async dec(n,w,hh){while(this.decN>=8)await new Promise(r=>(this.decQ??=[]).push(r));this.decN=(this.decN||0)+1;try{const b=await this.blob(n);return b?await createImageBitmap(b,{resizeWidth:w,resizeHeight:hh,resizeQuality:'medium'}):null}catch(x){console.warn('image',n,x);return null}finally{this.decN--;this.decQ?.shift()?.()}}
+  async grow(n,e,w,hh){const b=await this.dec(n,w,hh);e.up=0;if(!b||this.bmp.get(n)!==e)return;e.b.close?.();this.bmpB-=e.w*e.h*4;e.b=b;e.w=w;e.h=hh;this.fit2(w*hh*4);clearTimeout(this.gt);this.gt=setTimeout(()=>{for(const x of this.w.values())if(x.type===5&&x.frame.length){x.stale=true;this.paint(x)}},60)}
+  fit2(add){this.bmpB+=add;if(this.bmpB>cfg.cache*1048576)for(const[k,v]of this.bmp){if(this.bmpB<=cfg.cache*900000||this.bmp.size<60)break;if(!v.b)continue;v.b.close?.();this.bmp.delete(k);this.bmpB-=v.w*v.h*4}}
   async sound([op,ch,a,b,c]){
     const C=this.chan.get(ch)||{v:1};this.chan.set(ch,C);
     if(op==='vol'){C.v=Math.min(1,a);if(C.a)C.a.volume=C.v;if(c)this.send({k:'vol',v:c})}else if(op==='stop'){C.a?.pause();C.a=null}else if(op==='pause')C.a?.pause();else if(op==='unpause')C.a?.play().catch(()=>{});
     else if(op==='play'){C.a?.pause();const e=this.sndx.get(a);if(!e)return;const u=URL.createObjectURL(await this.src.blob(e[3],e[4],mime(e[2])));const au=C.a=new Audio(u);au.volume=C.v;let n=b<0?Infinity:b;au.onended=()=>{if(--n>0)au.play();else{URL.revokeObjectURL(u);if(c)this.send({k:'sound',snd:a,v:c})}};au.play().catch(()=>{})}
   }
 }
-export function playBack(){if(!cur)return false;const keep=()=>{history.pushState({play:1},'');return true};if(closeTop())return keep();if(cur.pk){cur.pk._shut();return keep()}if(cur.fs){cur.full(false);return keep()}cur.stop();return true}
+export function playBack(){if(!cur)return false;const keep=()=>{history.pushState({play:1},'');return true};if(closeTop())return keep();if(cur.pk){cur.pk._shut();return keep()}if(cur.fs){cur.full(false);return keep()}const c=cur;c.leave().then(()=>{if(cur===c)c.stop()});return true}

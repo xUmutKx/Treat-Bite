@@ -35,6 +35,10 @@ I("resolve") u32 js_resolve(u32 addr);
 I("ovr") u32 js_ovr(u32 addr);
 I("fatal") void js_fatal(u32 code,u32 a);
 I("math") double js_math(u32 op,double a,double b);
+I("tick") void js_tick(void);
+// every few thousand helper calls: has this slice of time run out?
+static u32 tk=1000;
+#define TICK if(!--tk){tk=1500;js_tick();}
 static inline u32 m4(u32 a){return __builtin_bswap32(*(u32*)(GB+a));}
 static inline u32 m2(u32 a){return __builtin_bswap16(*(u16*)(GB+a));}
 static inline u32 m1(u32 a){return GB[a];}
@@ -43,7 +47,14 @@ typedef u32 (*fn)(u32,u32,u32);
 
 X("enter") u32 enter(u32 idx,u32 entry,u32 fp,u32 sp){return ((fn)idx)(entry,fp,sp);}
 X("lazy") u32 lazy(u32 e,u32 fp,u32 sp){u32 i=js_compile(CALLEE);return ((fn)i)(0,fp,sp);}
-X("res") u32 res(u32 a){u32*c=CACHE+((a^(a>>13))&CMASK)*2; if(c[0]==a&&c[1])return c[1]; u32 i=js_resolve(a); c[0]=a;c[1]=i; return i;}
+X("res") u32 res(u32 a){TICK u32*c=CACHE+((a^(a>>13))&CMASK)*2; if(c[0]==a&&c[1])return c[1]; u32 i=js_resolve(a); c[0]=a;c[1]=i; return i;}
+// huge routines are compiled in regions; jumping between regions goes through here
+I("entry") u32 js_entry(u32 pc);
+static u32 cc_[2048*3],cdep;
+X("chcl") void chcl(void){__builtin_memset(cc_,0,sizeof cc_);cdep=0;}
+X("chain") u32 chain(u32 pc,u32 fp,u32 sp){TICK  if(cdep>400||sp>CELL(1092)){PC=pc;FP=fp;SP=sp;return 1;}
+  u32*c=cc_+((pc^(pc>>11))&2047)*3; if(c[0]!=pc){u32 i=js_entry(pc);c[0]=pc;c[1]=i;c[2]=CELL(1116);}
+  cdep++; u32 r=((fn)c[1])(c[2],fp,sp); cdep--; return r;}
 X("rescl") void rescl(void){for(u32 i=0;i<(CMASK+1)*2;i++)CACHE[i]=0;}
 
 // ---- output
@@ -202,9 +213,16 @@ X("prow") u32 prow(u32 id){if(!nob)census(); if(nob<2||id>>16)return 0; if(!T_PR
 X("crow") u32 crow(u32 c){if(!nob)census(); if(nob<2)return 0; u32 k=(c-o0)>>5; if(((c-o0)&31)||k>=nob||!incls(c)||c==class_mc||c==object_mc)return 0; if(!T_CROW[k]){if(ncr>=mcr)return 0;T_CROW[k]=ncr++;} return (u32)(T_BITS+T_CROW[k]*((nob+3)>>2));}
 X("nobj") u32 nobj(void){return nob;} X("obj0") u32 obj0(void){return o0;} X("indv") u32 indv(void){return indiv;}
 // direct entry points used by the compiler when the callee is known at compile time
-X("d1") u32 d1_(u32 a,u32 b){return region(a);} X("d3") u32 d3_(u32 a,u32 b){return rapr(a,b,0);} X("d5") u32 d5_(u32 a,u32 b){return occl(a,b,0);} 
+X("d1") u32 d1_(u32 a,u32 b){return region(a);} X("d3") u32 d3_(u32 a,u32 b){TICK return rapr(a,b,0);} X("d5") u32 d5_(u32 a,u32 b){TICK return occl(a,b,0);} 
 static u32 rv(u32 o,u32 id,u32 nw){u32 a=rapr(o,id,nw); if(a)return m4(a); if(id>0&&id<indiv)return m4(cpv+4*id); aerr("[** Programming error: tried to read (something) **]");return 0;}
-X("d6") u32 d6_(u32 a,u32 b){return rv(a,b,0);} X("d7") u32 d7_(u32 a,u32 b){return oppr(a,b,0);} X("d2_") u32 d2__(u32 a,u32 b){return cptab(a,b,0);} X("d4") u32 d4_(u32 a,u32 b){u32 p=getprop(a,b,0);return p?4*m2(p+2):0;}
+X("d6") u32 d6_(u32 a,u32 b){TICK return rv(a,b,0);} X("d7") u32 d7_(u32 a,u32 b){TICK return oppr(a,b,0);} X("d2_") u32 d2__(u32 a,u32 b){return cptab(a,b,0);} X("d4") u32 d4_(u32 a,u32 b){u32 p=getprop(a,b,0);return p?4*m2(p+2):0;}
 X("d9") u32 d9_(u32 a,u32 b){return rapr(a,b,1);} X("d11") u32 d11_(u32 a,u32 b){return occl(a,b,1);} X("d12") u32 d12_(u32 a,u32 b){return rv(a,b,1);} X("d13") u32 d13_(u32 a,u32 b){return oppr(a,b,1);} X("d8") u32 d8_(u32 a,u32 b){return cptab(a,b,1);} X("d10") u32 d10_(u32 a,u32 b){u32 p=getprop(a,b,1);return p?4*m2(p+2):0;}
 // ---- save support: page diff (undo) and XOR-RLE (Quetzal CMem)
+#include <wasm_simd128.h>
+// compare n bytes at a with the shadow at b page by page; changed pages are listed in out and copied to the shadow
+X("pdiff") u32 pdiff(u32 a,u32 b,u32 n,u32 page,u32*out_){ u32 k=0; for(u32 p=0,o=0;o<n;p++,o+=page){ u32 len=n-o<page?n-o:page,i=0; v128_t*x=(v128_t*)(a+o),*y=(v128_t*)(b+o); u32 m=len>>6;
+    for(;i<m;i++,x+=4,y+=4){ v128_t d=wasm_v128_or(wasm_v128_or(wasm_v128_xor(wasm_v128_load(x),wasm_v128_load(y)),wasm_v128_xor(wasm_v128_load(x+1),wasm_v128_load(y+1))),wasm_v128_or(wasm_v128_xor(wasm_v128_load(x+2),wasm_v128_load(y+2)),wasm_v128_xor(wasm_v128_load(x+3),wasm_v128_load(y+3)))); if(wasm_v128_any_true(d))break; }
+    if(i<m||len&63){ __builtin_memcpy((void*)(b+o),(void*)(a+o),len); out_[k++]=p; } } return k;}
+// table rows handed out to compiled code, so that code can be kept between sessions
+X("getrows") u32 getrows(u32 w){return w?npr:ncr;} X("setrows") void setrows(u32 c,u32 p){ncr=c;npr=p;}
 X("same") u32 same(u32 a,u32 b,u32 n){u64*x=(u64*)a,*y=(u64*)b;for(n>>=3;n--;)if(*x++!=*y++)return 0;return 1;}

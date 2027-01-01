@@ -1,7 +1,7 @@
 // Glulx -> WebAssembly compiler. One Glulx function becomes one wasm function;
 // all Glulx state (stack, pc) stays in linear memory so saves/undo always work.
 export const SB=0xC00000, GB=0x1000000;
-export const C={SP:1024,PC:1028,FP:1032,RV:1036,RV2:1040,ARGC:1044,CALLEE:1048,XOP:1052,XA:1056,OUTN:1076,IOSYS:1080,IOROCK:1084,STRTBL:1088,LIMIT:1092,ENDMEM:1096,RAMSTART:1100,SUSP:1104,OVR:1108,TREEIND:1112,RNG:1120,AP:1200,ARGS:2048,OUTBUF:0x2000};
+export const C={SP:1024,PC:1028,FP:1032,RV:1036,RV2:1040,ARGC:1044,CALLEE:1048,XOP:1052,XA:1056,OUTN:1076,IOSYS:1080,IOROCK:1084,STRTBL:1088,LIMIT:1092,ENDMEM:1096,RAMSTART:1100,SUSP:1104,OVR:1108,TREEIND:1112,ENT:1116,RNG:1120,AP:1200,ARGS:2048,OUTBUF:0x2000,DIFF:0x1C000};
 // operand signatures: L load, S store, B branch target
 const SIG={0:'',0x10:'LLS',0x11:'LLS',0x12:'LLS',0x13:'LLS',0x14:'LLS',0x15:'LS',0x18:'LLS',0x19:'LLS',0x1A:'LLS',0x1B:'LS',0x1C:'LLS',0x1D:'LLS',0x1E:'LLS',
 0x20:'B',0x22:'LB',0x23:'LB',0x24:'LLB',0x25:'LLB',0x26:'LLB',0x27:'LLB',0x28:'LLB',0x29:'LLB',0x2A:'LLB',0x2B:'LLB',0x2C:'LLB',0x2D:'LLB',
@@ -18,7 +18,7 @@ const LEAFOP=new Set([0,0x10,0x11,0x12,0x13,0x14,0x15,0x18,0x19,0x1A,0x1B,0x1C,0
 const TERM=new Set([0x20,0x31,0x33,0x34,0x104,0x120,0x122,0x32]);
 const RESUME=new Set([0x30,0x130,0x160,0x161,0x162,0x163,0x32,0x125,0x123,0x124]);
 // imported helpers: name -> [params, results]
-const IMP=[['rt','res',1,1],['rt','putch',4,1],['rt','putnum',4,1],['rt','putstr',4,1],['rt','rnd',1,1],['rt','mcopy',3,0],['rt','mzero',2,0],['rt','popn',2,1],['rt','roll',3,0],['rt','bitaddr',2,1],['rt','bitset',3,0],['rt','search',1,1],['rt','f2',3,1],['rt','fj',4,1],['rt','d2',1,0],['rt','dj',1,1],['rt','stkcopy',2,1],['rt','xst',6,1],['rt','d1',2,1],['rt','d2_',2,1],['rt','d3',2,1],['rt','d4',2,1],['rt','d5',2,1],['rt','d6',2,1],['rt','d7',2,1],['rt','d8',2,1],['rt','d9',2,1],['rt','d10',2,1],['rt','d11',2,1],['rt','d12',2,1],['rt','d13',2,1],['js','glk',2,1],['js','misc',3,1]];
+const IMP=[['rt','res',1,1],['rt','putch',4,1],['rt','putnum',4,1],['rt','putstr',4,1],['rt','rnd',1,1],['rt','mcopy',3,0],['rt','mzero',2,0],['rt','popn',2,1],['rt','roll',3,0],['rt','bitaddr',2,1],['rt','bitset',3,0],['rt','search',1,1],['rt','f2',3,1],['rt','fj',4,1],['rt','d2',1,0],['rt','dj',1,1],['rt','stkcopy',2,1],['rt','chain',3,1],['rt','xst',6,1],['rt','d1',2,1],['rt','d2_',2,1],['rt','d3',2,1],['rt','d4',2,1],['rt','d5',2,1],['rt','d6',2,1],['rt','d7',2,1],['rt','d8',2,1],['rt','d9',2,1],['rt','d10',2,1],['rt','d11',2,1],['rt','d12',2,1],['rt','d13',2,1],['js','glk',2,1],['js','misc',3,1]];
 const FI={};IMP.forEach((x,i)=>FI[x[1]]=i);
 
 export class Buf{
@@ -36,21 +36,21 @@ const bsw=x=>((x<<24)|((x<<8)&0xff0000)|((x>>>8)&0xff00)|(x>>>24))|0;
 
 export class FnCompiler{
   // vm: {u8, funcIdx(addr), ramstart}; start: function address, or a pc when frag given
-  constructor(vm,start,frag){this.vm=vm;this.start=start;this.frag=frag;this.m=vm.u8;this.callees=[]}
+  constructor(vm,start,frag){this.vm=vm;this.start=start;this.frag=frag;this.max=0;this.m=vm.u8;this.callees=[]}
   decode(){
     const m=this.m;let p=this.start;
-    if(this.frag){this.nloc=this.frag.nloc;this.lpos=this.frag.lpos}
+    if(this.frag&&!this.frag.head){this.nloc=this.frag.nloc;this.lpos=this.frag.lpos}
     else{
       this.type=m[GB+p];if(this.type!==0xC0&&this.type!==0xC1)throw Error('Fonksiyon değil: 0x'+p.toString(16));
       p++;const f=[];let n=0;for(;;){const t=m[GB+p++],c=m[GB+p++];f.push(t,c);if(!t)break;if(t!==4)throw Error('Desteklenmeyen yerel tipi '+t);n+=c}
       while(f.length&3)f.push(0);this.fmt=f;this.nloc=n;this.lpos=8+f.length
     }
     this.flen=this.lpos+this.nloc*4;this.code0=p;
-    const ins=this.ins=new Map(),lead=this.lead=new Set([p]),work=[p];
+    const R=this.frag?.region;const ins=this.ins=new Map(),lead=this.lead=new Set(R?R.leads:[p]),work=R?[...R.leads]:[p];
     const r4=a=>(m[GB+a]<<24|m[GB+a+1]<<16|m[GB+a+2]<<8|m[GB+a+3]);
     while(work.length){
       let pc=work.pop();
-      while(!ins.has(pc)){
+      while(!ins.has(pc)){if(R&&(pc<R.a||pc>=R.b))break;if(this.max&&ins.size>this.max)throw Error('big');
         const pc0=pc;let op=m[GB+pc++];
         if(op&0x80){if(op&0x40){op=((op&0x3f)<<24|m[GB+pc]<<16|m[GB+pc+1]<<8|m[GB+pc+2]);pc+=3}else op=(op&0x7f)<<8|m[GB+pc++]}
         const sig=SIG[op];
@@ -73,6 +73,7 @@ export class FnCompiler{
     }
     this.order=[...ins.values()].sort((a,b)=>a.pc-b.pc);
     this.leads=[...lead].filter(x=>ins.has(x)).sort((a,b)=>a-b);this.li=new Map(this.leads.map((x,i)=>[x,i]));
+    if(!this.frag&&!this.max&&this.order.length>700&&this.vm.split){this.vm.split(this);this.decode()}
   }
   // ---- emit helpers
   k(x){this.c.u8(0x41);this.c.s(x)} get(i){this.c.u8(0x20);this.c.u(i)} set(i){this.c.u8(0x21);this.c.u(i)} tee(i){this.c.u8(0x22);this.c.u(i)}
@@ -92,12 +93,15 @@ export class FnCompiler{
   store(d,g){switch(d.k){case 0:g();this.c.u8(0x1a);break;case 1:this.k(0);g();this.swap();this.st(GB+d.v);break;
     case 2:{const l=this.loc(d.v);if(this.lm){g();this.set(l);break}this.get(1);g();this.tee(l);this.st(SB+this.lpos+d.v);break}case 3:this.push(g)}}
   jump(bi){const d=bi-this.cur-1;if(d>=0){this.c.u8(0x0c);this.c.u(d+this.nest)}else{this.k(bi);this.set(4);this.c.u8(0x0c);this.c.u(this.N-1-this.cur+this.nest)}}
+  // leave this region: continue at t in another one
+  chain(t){this.k(t);this.get(1);this.get(2);this.call('chain');this.c.u8(0x0f)}
   ret(g){if(this.lm){g();this.set(this.lm.r);this.c.u8(0x0c);this.c.u(this.N-1-this.cur+this.nest);return}this.setcell(C.RV,g);this.k(0);this.c.u8(0x0f)}
   exitPC(g,st){this.setcell(C.PC,g);this.setcell(C.FP,()=>this.get(1));this.setcell(C.SP,()=>this.get(2));this.k(st);this.c.u8(0x0f)}
   // branch if cond() (null = always). operands already resolved, vstack already flushed
   branch(I,b,cond){
     const c=this.c;
     if(b.k===0&&I.t!==undefined){const bi=this.li.get(I.t);
+      if(bi===undefined){if(!cond)return this.chain(I.t);cond();c.op(0x04,0x40);this.chain(I.t);c.u8(0x0b);return}
       if(!cond)return this.jump(bi);
       if(bi>this.cur){cond();c.u8(0x0d);c.u(bi-this.cur-1+this.nest);return}
       cond();c.op(0x04,0x40);this.nest++;this.jump(bi);this.nest--;c.u8(0x0b);return}
@@ -124,7 +128,7 @@ export class FnCompiler{
   // ---- inlining of small leaf routines (array readers, type tests...)
   leaf(a,depth){
     const M=this.vm.inl??=new Map();let v=M.get(a);if(v!==undefined)return v;if(depth>3)return false;M.set(a,false);
-    let f;try{f=new FnCompiler(this.vm,a);f.decode()}catch{return false}
+    let f;try{f=new FnCompiler(this.vm,a);f.max=92;f.decode()}catch{return false}
     if(f.type!==0xC1||f.nloc>14||f.order.length>90||f.leads[0]!==f.code0)return false;let cost=0,bail=false,wr=false,first=true;const seen=new Set();
     for(const I of f.order){const o=I.op;cost++;
       // reads of a global before this routine writes it make a restart unsafe
@@ -175,7 +179,7 @@ export class FnCompiler{
     this.decode();const c=this.c=new Buf(this.order.length*40+256);
     const N=this.N=this.leads.length;this.tbase=5+this.nloc;this.tc=0;this.tmax=0;this.vs=[];this.nest=0;this.cur=-1;
     // prologue
-    const P=!this.frag;
+    const P=!this.frag||this.frag.region&&this.frag.head;
     const reload=()=>{for(let i=0;i<this.nloc;i++){this.get(1);this.ld(SB+this.lpos+i*4);this.set(5+i)}this.get(0);this.k(1);c.u8(0x6b);this.set(4)};
     if(P){
       this.get(0);c.op(0x04,0x40);reload();c.u8(0x05);
@@ -210,7 +214,7 @@ export class FnCompiler{
       this.inst(I);
       if(!TERM.has(I.op)&&I.op!==-1){
         const nx=ord[i+1];
-        if(!nx||nx.pc!==I.next){this.flush();const bi=this.li.get(I.next);if(bi!==undefined)this.jump(bi);else this.exitPC(()=>this.k(I.next),1)}
+        if(!nx||nx.pc!==I.next){this.flush();const bi=this.li.get(I.next);if(bi!==undefined)this.jump(bi);else this.chain(I.next)}
         else if(this.li.has(nx.pc))this.flush();
       }
     }
@@ -273,7 +277,7 @@ export class FnCompiler{
     case 0x54:{const a=this.res(o[0]);this.flush();this.val(a);this.get(2);this.call('stkcopy');this.set(2);return}
     case 0x70:case 0x71:case 0x72:case 0x73:{const a=this.res(o[0]);this.flush();this.val(a);if(op===0x70){this.k(255);c.u8(0x71)}this.k(I.next);this.get(1);this.get(2);this.call(op===0x71?'putnum':op===0x72?'putstr':'putch');this.tee(3);c.op(0x04,0x40);this.get(3);c.u8(0x0f);c.u8(0x0b);return}
     case 0x102:return this.store(o[0],()=>this.cell(C.ENDMEM));
-    case 0x104:{if(I.t!==undefined){this.flush();return this.jump(this.li.get(I.t))}const a=this.res(o[0]);this.flush();return this.exitPC(()=>this.val(a),1)}
+    case 0x104:{if(I.t!==undefined){this.flush();const bi=this.li.get(I.t);return bi===undefined?this.chain(I.t):this.jump(bi)}const a=this.res(o[0]);this.flush();return this.exitPC(()=>this.val(a),1)}
     case 0x110:{const a=this.res(o[0]),t=this.tmp();this.val(a);this.call('rnd');this.set(t);return this.store(o[1],()=>this.get(t))}
     case 0x120:this.k(0);this.k(0);this.k(I.next);this.get(1);this.get(2);this.k(0x120);this.call('xst');c.u8(0x0f);return;
     case 0x122:return this.exitOp(I,[],{k:0},op);

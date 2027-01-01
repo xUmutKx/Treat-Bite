@@ -1,6 +1,14 @@
 // Two interface languages. Each line: Turkish|English. Source strings may be in either language.
 import {cfg} from './store.js';
-const D=`Abone anahtarını şimdi gir|Enter the subscriber key now
+const D=`Kaldığın yerden devam ediyor|Continuing where you left off
+Otomatik kayıt|Autosave
+Devam et|Continue
+Uygulamaya kopyala|Copy into the app
+Kopyalanıyor, oyun böyle daha hızlı açılır|Copying, this makes the game faster
+Tamamlandı|Done
+Oyunu sil|Delete game
+Silindi|Deleted
+Abone anahtarını şimdi gir|Enter the subscriber key now
 Önce ana ekranda Özelleştir altına anahtarını yaz|Write your key under Customize on the home screen first
 7 rakam|7 digits
 Geliştirici modu açık|Developer mode is on

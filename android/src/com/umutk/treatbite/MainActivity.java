@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
         if (p.startsWith("/g/")) {
             String id = p.substring(3);
             if (id.endsWith("/walk")) return reply(200, "application/json", bytes(walk(id.substring(0, id.length() - 5))));
+            if (id.endsWith("/dims")) return reply(200, "application/json", bytes(dims(id.substring(0, id.length() - 5))));
+            if (id.endsWith("/thumb")) return thumb(id.substring(0, id.length() - 6), Long.parseLong(u.getQueryParameter("o")), Integer.parseInt(u.getQueryParameter("n")));
             long o = Long.parseLong(u.getQueryParameter("o")); int n = Integer.parseInt(u.getQueryParameter("n"));
             byte[] d = read(channel(id), o, n);
             return reply(200, "application/octet-stream", new ByteArrayInputStream(d));
@@ -172,6 +174,37 @@ public class MainActivity extends Activity {
             return r.put("blorb", true).toString();
         } catch (IOException e) { return new JSONObject().put("err", String.valueOf(e.getMessage())).toString(); }
     }
+    /** [[number, width, height], ...] of every picture, from the file headers. */
+    String dims(String id) throws Exception {
+        FileChannel c = channel(id); JSONArray res = new JSONObject(walk(id)).getJSONArray("res"); StringBuilder b = new StringBuilder("[");
+        for (int i = 0; i < res.length(); i++) {
+            JSONArray r = res.getJSONArray(i); if (!r.getString(0).equals("Pict")) continue;
+            long off = r.getLong(3), len = r.getLong(4); int w = 0, h = 0;
+            if (r.getString(2).equals("PNG ")) { byte[] d = read(c, off, 24); if (d.length == 24) { w = (int) u32(d, 16); h = (int) u32(d, 20); } }
+            else for (int k = 4096; w == 0; k *= 8) {
+                byte[] d = read(c, off, (int) Math.min(k, len)); int p = 2;
+                while (p + 9 < d.length) { if ((d[p] & 255) != 255) { p++; continue; } int m = d[p + 1] & 255; if (m == 255) { p++; continue; }
+                    if (m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) { h = (d[p + 5] & 255) << 8 | d[p + 6] & 255; w = (d[p + 7] & 255) << 8 | d[p + 8] & 255; break; }
+                    p += 2 + ((d[p + 2] & 255) << 8 | d[p + 3] & 255); }
+                if (k >= len) break;
+            }
+            if (b.length() > 1) b.append(','); b.append('[').append(r.getLong(1)).append(',').append(w).append(',').append(h).append(']');
+        }
+        return b.append(']').toString();
+    }
+    /** Small preview, decoded at reduced size and kept in the cache folder. */
+    WebResourceResponse thumb(String id, long o, int n) throws Exception {
+        check(id); File d = new File(getCacheDir(), "t/" + id), f = new File(d, o + ".webp");
+        if (!f.exists()) {
+            byte[] b = read(channel(id), o, n); android.graphics.BitmapFactory.Options q = new android.graphics.BitmapFactory.Options();
+            q.inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, q); q.inJustDecodeBounds = false; q.inSampleSize = 1;
+            while (Math.max(q.outWidth, q.outHeight) / (q.inSampleSize * 2) >= 200) q.inSampleSize *= 2;
+            android.graphics.Bitmap m = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, q); if (m == null) throw new FileNotFoundException("image");
+            d.mkdirs(); File t = new File(d, o + "." + Thread.currentThread().getId()); OutputStream s = new FileOutputStream(t);
+            try { m.compress(android.graphics.Bitmap.CompressFormat.WEBP, 75, s); } finally { s.close(); } m.recycle(); t.renameTo(f);
+        }
+        return reply(200, "image/webp", new FileInputStream(f));
+    }
     void emit(final String ev, final JSONObject j) { runOnUiThread(new Runnable() { @Override public void run() { web.evaluateJavascript("onNative(" + JSONObject.quote(ev) + "," + JSONObject.quote(j.toString()) + ")", null); } }); }
     static JSONObject js(Object... kv) { try { JSONObject o = new JSONObject(); for (int i = 0; i < kv.length; i += 2) o.put((String) kv[i], kv[i + 1]); return o; } catch (JSONException e) { throw new RuntimeException(e); } }
     void importGame(final Uri u, final boolean copy, final String ev) {
@@ -200,6 +233,7 @@ public class MainActivity extends Activity {
         String l = links.getString(id, null);
         if (l != null) { links.edit().remove(id).apply(); try { getContentResolver().releasePersistableUriPermission(Uri.parse(l), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { } }
         new File(dir(), id + ".gblorb").delete();
+        File[] t = new File(getCacheDir(), "t/" + id).listFiles(); if (t != null) for (File f : t) f.delete();
     }
 
     /** Called from JavaScript. */
@@ -210,6 +244,16 @@ public class MainActivity extends Activity {
             try { startActivityForResult(i, copy ? PICK_COPY : PICK_LINK); } catch (ActivityNotFoundException e) { emit("game", js("ok", false, "msg", "Dosya seçici bulunamadı")); }
         } }); }
         @JavascriptInterface public void delGame(String id) { drop(id); }
+        /** Turns a game read in place into one kept inside the app. */
+        @JavascriptInterface public void copyIn(final String id) { new Thread(new Runnable() { @Override public void run() {
+            File f = new File(dir(), id + ".part");
+            try {
+                FileChannel c = channel(id); long size = c.size(), o = 0, last = 0; if (getFilesDir().getUsableSpace() < size + (64L << 20)) throw new IOException("Telefonda yeterli boş yer yok");
+                OutputStream w = new FileOutputStream(f); try { while (o < size) { byte[] b = read(c, o, 1 << 20); if (b.length == 0) break; w.write(b); o += b.length; if (o - last > size / 100) { last = o; emit("progress", js("p", (double) o / size)); } } } finally { w.close(); }
+                if (o != size) throw new IOException("Dosya eksik okundu");
+                drop(id); if (!f.renameTo(new File(dir(), id + ".gblorb"))) throw new IOException("Yazılamadı"); emit("copied", js("ok", true));
+            } catch (Throwable e) { f.delete(); emit("copied", js("ok", false, "msg", String.valueOf(e.getMessage()))); }
+        } }).start(); }
         @JavascriptInterface public void expStart(final String name) { runOnUiThread(new Runnable() { @Override public void run() {
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
             try { startActivityForResult(i, EXPORT); } catch (ActivityNotFoundException e) { emit("exp", js("ok", false)); }
@@ -240,7 +284,11 @@ public class MainActivity extends Activity {
             if (v) { web.requestFocus(); m.showSoftInput(web, 0); } else m.hideSoftInputFromWindow(web.getWindowToken(), 0);
         } }); }
         @JavascriptInterface public void secure(final boolean v) { runOnUiThread(new Runnable() { @Override public void run() { if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); } }); }
-        @JavascriptInterface public void keepOn(final boolean v) { runOnUiThread(new Runnable() { @Override public void run() { web.setKeepScreenOn(v); } }); }
+        @JavascriptInterface public void keepOn(final boolean v) { runOnUiThread(new Runnable() { @Override public void run() { web.setKeepScreenOn(v);
+            Intent i = new Intent(MainActivity.this, KeepService.class);
+            try { if (!v) stopService(i); else if (Build.VERSION.SDK_INT >= 26) Context.class.getMethod("startForegroundService", Intent.class).invoke(MainActivity.this, i); else startService(i); } catch (Exception e) { }
+            try { WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(web, 2, false); } catch (Exception e) { }
+        } }); }
     }
     @Override protected void onActivityResult(int q, int r, Intent d) {
         Uri u = r == RESULT_OK && d != null ? d.getData() : null;

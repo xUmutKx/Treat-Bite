@@ -35,3 +35,10 @@ No game files are in this repository. `android/treatbite.jks` is a fixed key so 
 - **Picture names** read from the story file, so images can be searched by name.
 - **Developer mode**: tap the version in Settings seven times. Editing, Projects and Files are hidden until then.
 - Exports go to `Download/Treat-Bite` without asking (Android 10+).
+
+## New in 2.2
+
+- Huge routines are compiled in regions of a few hundred instructions, compiled code is kept between sessions, and the game runs in 10 ms slices. A command given during a repaint drops the repaint and runs at once.
+- The running game is saved continuously: if Android closes the app, it reopens exactly where you were. Three rolling autosaves are listed with the saves.
+- A foreground service keeps an open game alive in the background.
+- Pictures are swapped only when the whole new frame is ready. Previews in the editor are decoded natively and cached.
