@@ -47,6 +47,7 @@ incontinence-awareness||INCONTINENCE AWARENESS|incontinence awareness predicamen
 flag-wave|||flag wave predicament|Get home with a flag. Standing makes it harder, crawling draws attention.|Bayrakla eve git. Ayakta durmak zorlaştırır, emeklemek dikkat çeker.
 segway|||segway predicament|Get home on a segway that is hard to turn around.|Geri dönmesi zor bir segway üstünde eve git.
 chores|||predicament home|Help at least three strangers before you are released, then go home.|Serbest kalmak için en az üç yabancıya yardım et, sonra eve git.`.split('\n').map(l=>{const[id,t,sig,pic,en,tr]=l.split('|');return{id,t:!!t,sig,pic,en,tr}});
+export const NAMES='Tiana Minnie Stacey Bree Pebbles Winnie Nell Abbi Katya Darla Hiroko Rain Ferrari Jennifer Lottie Rachel Emily Belinda Lucy Rosie Holly Jill Laci Misty Candy Hailey Anya Christi Calamity'.split(' ');
 const nice=s=>s.replace(/^team-/,'').replace(/-/g,' ').replace(/^\w/,c=>c.toUpperCase()),norm=s=>String(s).toLowerCase().replace(/\.\w+$/,'').replace(/[-_ ]+/g,' ');
 const hit=(x,q)=>{const w=norm(q).trim().split(' ').filter(Boolean),t=norm(x.id+' '+x.en+' '+x.tr+(x.t?' 2 two iki people kişi':' solo tek'));return w.every(a=>t.includes(a))};
 // pictures load only when they scroll into view
