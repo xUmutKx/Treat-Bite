@@ -1,6 +1,106 @@
 // Two interface languages. Each line: Turkish|English. Source strings may be in either language.
 import {cfg} from './store.js';
-const D=`Yapay zekâ istemi|Prompt for an AI
+const D=`Abone anahtarını şimdi gir|Enter the subscriber key now
+Önce ana ekranda Özelleştir altına anahtarını yaz|Write your key under Customize on the home screen first
+7 rakam|7 digits
+Geliştirici modu açık|Developer mode is on
+Geliştirici modu kapalı|Developer mode is off
+.gblorb veya .ulx dosyası seç|Choose a .gblorb or .ulx file
+Kayıtlar|Saves
+Kaydet ve yükle|Save and load
+Şimdi kaydet|Save now
+Henüz kayıt yok.|No saves yet.
+Kayıt dosyası ekle|Add save files
+Üstüne yaz|Overwrite
+Yükle|Load
+Bugün|Today
+Yüklendi|Loaded
+Not|Note
+Diğer|More
+Dışa aktar|Export
+Kaydı sil|Delete save
+Oyun yanıt vermedi. Kendi menüsünden dene|The game did not answer. Try it from its own menu
+Oyun komut kabul edince yüklenecek|It loads as soon as the game accepts commands
+Anahtar dolduruldu|Key filled in
+Özelleştir|Customize
+Kapak görseli|Cover picture
+Özgün kapak|Original cover
+Ad|Name
+Abone anahtarı|Subscriber key
+Oyun her sorduğunda senin yerine yazılır. Bu cihazda kalır.|Typed in for you whenever the game asks for it. Stays on this device.
+Aranacak soru|Question to look for
+Otomatik|Automatic
+Yalnız anahtar kendiliğinden dolmazsa: sorudan birkaç kelime|Only if the key is not filled in by itself: a few words from the question
+Anahtarı göster|Show key
+Kilitle|Lock
+Adı ve resmi kapanır, açmak için PIN gerekir|Name and picture are covered, opening needs the PIN
+Gizle|Hide
+Hiçbir listede görünmez. Ayarlar › Gizli oyunlar geri getirir|Not shown in any list. Settings › Hidden games brings it back
+Gizlendi. Ayarlar › Gizli oyunlar içinde|Hidden. Find it in Settings › Hidden games
+Gizli oyunlar|Hidden games
+Gizlediğin oyunları gösterir, PIN ister|Shows the games you hid, needs the PIN
+Gizli oyunlar görünüyor|Hidden games are shown
+Yeniden gizle|Hide again
+Göster|Show
+Kilitli ve gizli oyunlar için|For locked and hidden games
+Ayarla|Set
+Değiştir|Change
+PIN kaydedildi|PIN saved
+Kilitli|Locked
+PIN girmek için dokun|Tap to enter the PIN
+Yeni PIN|New PIN
+En az 4 rakam. Unutursan geri getirilemez.|At least 4 digits. It cannot be recovered if you forget it.
+En az 4 rakam|At least 4 digits
+PIN tekrar|PIN again
+PIN’ler aynı değil|The PINs do not match
+PIN gir|Enter PIN
+Yanlış PIN|Wrong PIN
+Çok fazla deneme, biraz bekle|Too many tries, wait a little
+Ad veya numara|Name or number
+Harita ve odalar|Map and rooms
+Sahneler|Scenes
+Düğmeler ve simgeler|Buttons and icons
+Kıyafetler|Clothing
+Mobilya ve eşya|Furniture and objects
+Kişiler ve geri kalanlar|People and the rest
+Bu resimde ne var?|What is in this picture?
+Görsel listesi|Picture list
+Her görselin numarası ve adı, metin dosyası olarak|Number and name of every picture as a text file
+Resim gören yapay zekâ için sayfalar|Sheets for an AI that sees pictures
+Adı olmayan görseller için numaralı sayfalar ve prompt|Numbered contact sheets with a prompt, for pictures without a name
+Görsel adlarını yükle|Load picture names
+Şöyle satırlar içeren metin dosyası: 345: pembe duvar, kuzeyi açık|A text file with lines like 345: pink wall, open to the north
+Harita karoları için prompt|Prompt for map tiles
+Görsel çizen yapay zekâ için: bu oyunun katmanlı zemin ve duvarları|For an image AI: floors and walls in the layers this game uses
+Odayı düzenle|Arrange the room
+Taşımak için sürükle, değiştirmek için dokun|Drag things to move them, tap one to change it
+Zemin resmi|Floor picture
+Duvar resmi|Wall picture
+Bitti|Done
+Ayakta|Stands
+Dolgun|Solid
+Yerde|On the floor
+Duvarda|On the wall
+Gizli|Hidden
+Küçült|Smaller
+Büyüt|Bigger
+Resim|Picture
+Sıfırla|Reset
+Burada zaten seçtiğin bir resim var.|You already chose a picture here.
+Kaldır|Remove it
+3B görünüm|3D view
+3B görünüm, oyun haritasını gösterince açılır|The 3D view appears once the game shows its map
+Bu cihazda 3B görünüm yok|3D view is not available on this device
+Sola dön|Turn left
+Sağa dön|Turn right
+İleri|Forward
+Küçük veya tam görünüm|Small or full view
+Haritaya dön|Back to the map
+Satır aralığı|Line spacing
+Kalın yazı|Bold text
+Nereye kaydedileceğini sor|Ask where to save
+Kapalıyken dosyalar doğrudan Download/Treat-Bite klasörüne gider|When off, files go straight to Download/Treat-Bite
+Yapay zekâ istemi|Prompt for an AI
 İlk satırları kendi fikrinle değiştir, istediğin yapay zekâya yapıştır, sonra verdiği zip, json veya txt dosyasını al.|Change the first lines to your idea, copy it into any AI, then import the zip, json or txt it gives you.
 Dosya olarak kaydet|Save as file
 Ek paketler|Add-on packs

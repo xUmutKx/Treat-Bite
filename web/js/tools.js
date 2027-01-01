@@ -1,6 +1,6 @@
 // The button bar: icons, labels and commands are all editable per game.
 import {h,I,ib,btn,sheet,P,pick,toast} from './ui.js';import {get,put,del} from './store.js';import {defaults} from './cmds.js';
-const SKIP=new Set(['back','more','x','dl','ul','del','plus','send','min','unfull','full','layout']);
+const SKIP=new Set(['back','more','x','dl','ul','del','plus','send','min','unfull','full','layout','tl','tr','cube']);
 export const loadTools=async g=>(await get('meta','btn:'+g.id))||defaults(g);
 export function toolIcon(b,url){if(b.pic)return h('img',{src:b.pic,alt:''});if(b.num!==undefined){const i=h('img',{alt:''});url(b.num).then(u=>u&&(i.src=u));return i}return b.i&&P[b.i]?I(b.i):h('b',{},(b.l||'?').slice(0,2))}
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,112/Math.max(b.width,b.height)),c=h('canvas',{width:Math.max(1,b.width*k|0),height:Math.max(1,b.height*k|0)}),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/webp',.9)};

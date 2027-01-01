@@ -1,15 +1,15 @@
-import {h,I,ib,btn,toast,sheet,ask,input,closeTop,drag,tr} from './ui.js';
-import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {loadTools,toolIcon,editTools} from './tools.js';
+import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=700;
 export let cur=null;
-export async function play(g){if(cur)cur.stop();cur=new Player(g);try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
+export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
 const SHAPE={wide:[1280,880],tall:[1040,1120],big:[1600,1000]};
 class Player{
   constructor(g){this.g=g;this.w=new Map();this.req=[];this.hist=[];this.hp=0;this.log=[];this.words=new Set();this.bmp=new Map();this.bmpB=0;this.urls=new Map();this.pend=new Map();this.keyq=[];this.z={k:1,x:0,y:0}}
   async start(){
     const g=this.g;this.src=await source(g);const files=await entries('files',g.id);this.ov=new Map(await entries('ov',g.id));
     const ovImg={};for(const[n,o]of this.ov)ovImg[n]=[o.w,o.h];this.pict=new Map(g.idx.res.filter(e=>e[0]==='Pict').map(e=>[e[1],e]));this.sndx=new Map(g.idx.res.filter(e=>e[0]==='Snd ').map(e=>[e[1],e]));this.chan=new Map();
-    const[texts,story]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id)]);this.tools=await loadTools(g);this.packs=await packs(g);
+    const[texts,story]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id)]);this.nm=new Map();names(g,async()=>story||this.src.bytes(g.idx.story[0],g.idx.story[1])).then(m=>{this.nm=m;if(cfg.v3d)this.view3()}).catch(()=>{});this.l3=(await get('meta','v3:'+g.id))||{it:{},at:{}};this.p3=(await get('meta','v3p:'+g.id))||new Map();this.c3=new Map();this.tools=await loadTools(g);this.packs=await packs(g);
     this.ui();if(!history.state?.play)history.pushState({play:1},'');
     this.wk=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});this.wk.onmessage=e=>this.msg(e.data);this.wk.onerror=e=>this.crash(e.message||'Engine failed to start');
     this.wk.postMessage({t:'init',src:this.src.msg(),idx:g.idx,ovImg,files:files.map(([k,v])=>[k,v.d]),texts,story,metrics:this.metrics(),hot:await get('meta','hot:'+g.id)});this.busy(true);
@@ -18,14 +18,14 @@ class Player{
     // layout follows the screen in the same frame: the game itself keeps one fixed canvas and never has to redraw
     this.ro=new ResizeObserver(()=>this.fit());this.ro.observe($);
   }
-  stop(){this.flushFiles();this.wk?.terminate();this.ro?.disconnect();document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const b of this.bmp.values())b.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
+  stop(){this.flushFiles();this.wk?.terminate();this.ro?.disconnect();clearTimeout(this.v3t);this.v3?.destroy();this.v3=null;document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const b of this.bmp.values())b.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
   metrics(){const[w,hh]=SHAPE[cfg.shape]||SHAPE.wide;return{w,h:hh,cw:w/118,ch:20,bw:10,bh:20}}
   send(i){this.wk.postMessage({t:'in',i})}
   // ---- chrome
   ui(){
     $.hidden=false;const A=(a,el)=>{el.style.gridArea=a;return el};
     this.msB=h('span',{class:'ms'});this.undoB=ib('undo','Undo last command',()=>this.rewind());
-    this.top=A('top',h('div',{class:'ptop'},ib('back','Leave game',()=>history.back()),h('h1',{},this.g.title),this.msB,this.undoB,ib('layout','Change layout',()=>this.cycle()),ib('full','Full screen',()=>this.full()),ib('more','Menu',()=>this.menu())));
+    this.top=A('top',h('div',{class:'ptop'},ib('back','Leave game',()=>history.back()),h('h1',{},this.g.title),this.msB,this.undoB,ib('save','Save and load',()=>this.saves()),this.cubeB=ib('cube','3D view',()=>this.toggle3()),ib('layout','Change layout',()=>this.cycle()),ib('full','Full screen',()=>this.full()),ib('more','Menu',()=>this.menu())));
     this.grids=A('status',h('div',{class:'grids'}));this.gp=A('gfx',h('div',{class:'gpane'},this.box=h('div',{class:'gbox'}),this.load=h('div',{class:'loading'},h('i'))));
     this.split=A('split',h('div',{class:'split',role:'separator','aria-label':'Resize panels'},h('i')));
     this.stage=A('text',h('div',{class:'stage'+(cfg.serif?' serif':''),style:'font-size:'+cfg.font+'px'}));
@@ -35,14 +35,14 @@ class Player{
     this.tb=A('tools',h('div',{class:'tools'}));this.pad=h('div',{class:'pad',hidden:true});
     this.opt=A('tools',h('div',{class:'opts',hidden:true}));this.mn=h('div',{class:'mn big',hidden:true});this.stage.append(this.mn);
     this.cap=h('button',{class:'cap',hidden:true,'aria-label':'Show text',onclick:()=>this.setMode('split')});
-    this.rail=h('div',{class:'rail'},ib('undo','Undo last command',()=>this.rewind()),ib('cmp','Direction pad',()=>this.togglePad()),ib('kbd','Keyboard',()=>this.toggleKb()),ib('layout','Change layout',()=>this.cycle()),ib('unfull','Leave full screen',()=>this.full(false)));
+    this.rail=h('div',{class:'rail'},ib('save','Save and load',()=>this.saves()),ib('undo','Undo last command',()=>this.rewind()),ib('cmp','Direction pad',()=>this.togglePad()),ib('kbd','Keyboard',()=>this.toggleKb()),ib('cube','3D view',()=>this.toggle3()),ib('layout','Change layout',()=>this.cycle()),ib('unfull','Leave full screen',()=>this.full(false)));
     this.inp.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();this.histMove(-1)}else if(e.key==='ArrowDown'){e.preventDefault();this.histMove(1)}else if(e.key==='Tab'){e.preventDefault();this.complete()}});
     this.kd=e=>{if(this.charW&&!e.ctrlKey&&!e.metaKey&&!document.getElementById('sheets').childElementCount){const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'enter',Escape:'escape',Backspace:'backspace',Tab:'tab',PageUp:'pageup',PageDown:'pagedown',Home:'home',End:'end'}[e.key]||(e.key.length===1?e.key:null);if(m){e.preventDefault();this.char(m)}}};
     document.addEventListener('keydown',this.kd);
     this.kb=new Keyboard(this.inp,{enter:()=>this.charW?this.char('enter'):this.submit(),esc:()=>this.charW?this.char('escape'):this.inp.value='',undo:()=>this.rewind(),tab:()=>this.complete(),pad:()=>this.togglePad(),hist:d=>this.charW?this.char(d<0?'up':'down'):this.histMove(d),side:d=>this.charW?this.char(d<0?'left':'right'):null,key:s=>this.charW&&this.char(s),
       hide:()=>this.toggleKb(false),sys:()=>{cfg.kbType='system';saveCfg();this.kbMode();this.toggleKb(true)}});
     $.replaceChildren(this.gp,this.split,this.top,this.grids,this.stage,this.tb,this.opt,this.bar,this.cont,this.pad,this.cap,this.rail,this.kb.el);
-    this.drawPad();this.drawTools();this.splitter();this.pinch();this.kbMode();this.fit();
+    this.type();this.drawPad();this.drawTools();this.splitter();this.pinch();this.kbMode();this.fit();
   }
   // ---- layout: split / game / text, portrait or landscape
   setMode(m){cfg.mode=m;saveCfg();this.fit();this.bottom()}
@@ -62,6 +62,22 @@ class Player{
       for(const w of gw){const s=w.el.style;s.left=(w.x.x-ux)*k+'px';s.top=(w.x.y-uy)*k+'px';s.width=w.x.w*k+'px';s.height=w.x.h*k+'px';if(w.type===5)this.sizeGfx(w,k);else if(w.type===4)s.fontSize=w.x.w*k/Math.max(1,w.x.cols)/.602+'px'}}
     this.zoomTo();this.caption();this.drawTools(true);this.kb.place();this.placeFloat();this.bottom();
   }
+  // ---- first-person view, rebuilt from the map the game draws
+  toggle3(v=!cfg.v3d){cfg.v3d=v;saveCfg();if(v&&$.dataset.mode==='text')this.setMode('split');this.view3(true)}
+  view3(tell){clearTimeout(this.v3t);this.v3t=setTimeout(async()=>{
+    const off=()=>{this.v3?.destroy();this.v3=null;this.v3w=null};if(!cfg.v3d||!$.isConnected||$.hidden)return off();
+    const w=[...this.w.values()].filter(w=>w.type===5&&w.frame.length>20).sort((a,b)=>b.frame.length-a.frame.length)[0];this.fg??=new Map();const fig=t=>{let c=this.fg.get(t);if(!c)this.fg.set(t,c=label(t,{fig:1}));return c};
+    const my=this.v3n=(this.v3n||0)+1,t=this.main?.turn?.innerText||'',sc=w&&await build(w,t,n=>this.blob(n),fig,this.nm,this.l3,k=>this.pic3(k)).catch(e=>{console.warn(e);return null});if(my!==this.v3n||!cfg.v3d)return;
+    if(!sc){off();if(tell)toast('The 3D view appears once the game shows its map');return}
+    if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled)this.submit(d)},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:cfg.dev&&(o=>this.save3(o)),picture:k=>this.pick3(k)})}catch(e){toast(e.message);cfg.v3d=false;return}
+    for(const q of sc.sprites)if(q.slot)q.tap=()=>{if(this.req.find(r=>r.id===w.id&&r.mouse)){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x,y:q.slot.y})}};
+    sc.mini={...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q};sc.title=this.place()||sc.roomName.replace(/^\w/,c=>c.toUpperCase());this.v3w=[w,sc.rect];this.place3();this.v3.scene(sc)},tell?0:90)}
+  // where the player is: the newest bold heading that is followed by a description
+  place(){let T=[...(this.main?.el.querySelectorAll('.turn')||[])];const i=T.indexOf(this.pt);T=T.slice(Math.max(i>=0?i+1:0,T.length-4));for(const t of T.reverse())for(const l of[...t.querySelectorAll('.ln')].reverse()){const e=l.querySelector('.s3,.s4'),x=l.textContent.trim();if(e&&e.textContent.trim()===x&&/^[A-Z][^.!?:>]{2,40}$/.test(x)&&l.nextElementSibling?.textContent.trim().length>20)return this.pl=x}return this.pl||''}
+  async pic3(k){if(this.c3.has(k))return this.c3.get(k);const b=this.p3.get(k);let c=null;if(b){const m=await createImageBitmap(b),q=Math.min(1,512/Math.max(m.width,m.height));c=h('canvas',{width:Math.max(1,m.width*q|0),height:Math.max(1,m.height*q|0)});c.getContext('2d').drawImage(m,0,0,c.width,c.height)}this.c3.set(k,c);return c}
+  async pick3(k){if(this.p3.has(k)&&await ask('Picture','You already chose a picture here.','Remove it')){this.p3.delete(k)}else{const f=await pick('image/*');if(!f)return;try{(await createImageBitmap(f)).close()}catch{return toast('Bu dosya görsel olarak açılamadı')}this.p3.set(k,new Blob([await f.arrayBuffer()],{type:f.type}))}this.c3.delete(k);await put('meta','v3p:'+this.g.id,this.p3);this.view3()}
+  save3(o){const L=this.l3,rm=this.v3?.sc.room;if(o.reset){delete L.it[o.key];delete L.at[rm+'|'+o.key]}else if(o.at)L.at[rm+'|'+o.key]=o.at;else{const{key,...v}=o;L.it[key]={...L.it[key],...v}}put('meta','v3:'+this.g.id,L);if(o.reset){this.v3.sel=null;this.v3.panel();this.view3()}}
+  place3(){const v=this.v3;if(!v||!this.v3w)return;const[w,r]=this.v3w,big=cfg.v3big!==false,box=big?this.gp:w.el;if(v.el.parentNode!==box)box.append(v.el);v.el.style.cssText=big?'inset:0':`left:${r[0]/w.x.w*100}%;top:${r[1]/w.x.h*100}%;width:${r[2]/w.x.w*100}%;height:${r[3]/w.x.h*100}%`;v.el.classList.toggle('sm',!big);v.draw()}
   splitter(){let on=false;const s=this.split;s.onpointerdown=e=>{on=true;s.setPointerCapture(e.pointerId);e.preventDefault()};s.onpointermove=e=>{if(!on)return;const r=$.getBoundingClientRect(),t=this.gp.getBoundingClientRect();if($.classList.contains('land'))cfg.splitL=Math.max(.2,Math.min(.8,(e.clientX-t.left)/r.width));else cfg.splitP=Math.max(.15,Math.min(.75,(e.clientY-t.top)/r.height));cancelAnimationFrame(this.sr);this.sr=requestAnimationFrame(()=>this.fit())};s.onpointerup=()=>{on=false;saveCfg()};s.ondblclick=()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()}}
   async full(v=!this.fs){this.fs=v;if(TB?.immersive)TB.immersive(v);else try{if(v)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}this.fit()}
   // two fingers zoom the game picture, one finger pans while zoomed
@@ -81,16 +97,17 @@ class Player{
     const mk=(b,i)=>{let lp;const e=h('button',{'aria-label':b.l,title:b.d||b.l,onclick:()=>{if(!e._lp)this.quick(b.c);e._lp=0}},toolIcon(b,n=>this.url(n)),h('span',{},b.l));e.addEventListener('pointerdown',()=>{e._lp=0;lp=setTimeout(()=>{e._lp=1;this.editTools(i)},550)});for(const x of['pointerup','pointerleave','pointercancel','pointermove'])e.addEventListener(x,ev=>{if(x!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(lp)});e.oncontextmenu=ev=>ev.preventDefault();return e};
     const row=h('div',{class:'tr'},...this.tools.map(mk));t.replaceChildren(...(fl?[h('div',{class:'hd'}),row]:[row]));t.style.left=t.style.top='';t._place=null;if(fl)drag(t,t.firstChild,'toolXY',[2,60])}
   editTools(i){editTools(this.g,this.tools,i,n=>this.url(n),t=>{this.tools=t;this.drawTools()})}
-  quick(c){if(this.inp.disabled)return this.charW?this.char('enter'):0;if(/ $/.test(c)){this.inp.value=c;if($.dataset.mode==='game')this.setMode('split');this.toggleKb(true)}else this.submit(c)}
+  quick(c){if(/^(save|restore)$/i.test(c.trim()))return this.saves();if(this.inp.disabled)return this.charW?this.char('enter'):0;if(/ $/.test(c)){this.inp.value=c;if($.dataset.mode==='game')this.setMode('split');this.toggleKb(true)}else this.submit(c)}
   // ---- keyboards: built-in floating one, or the phone's own
   kbMode(){if(cfg.kbType==='app')this.inp.setAttribute('inputmode','none');else this.inp.removeAttribute('inputmode');this.kb.show(cfg.kbType==='app'&&cfg.kbOpen)}
   toggleKb(v){if(cfg.kbType==='app'){cfg.kbOpen=v??!cfg.kbOpen;saveCfg();this.kb.show(cfg.kbOpen)}else{const on=v??!this.imeOn;this.imeOn=on;if(on){if(this.inp.disabled&&this.charW)this.proxy();else this.inp.focus()}else document.activeElement?.blur();TB?.ime?.(on)}}
   proxy(){ // lets the phone keyboard answer single-key prompts
     let p=this.px;if(!p){p=this.px=h('input',{class:'px','aria-label':'Key',autocapitalize:'off',autocomplete:'off'});p.oninput=()=>{const c=p.value.slice(-1);p.value='';if(c)this.char(c)};$.append(p)}p.focus()}
   help(){const row=b=>h('button',{class:'li',onclick:()=>{s.close();this.quick(b.c)}},toolIcon(b,n=>this.url(n)),h('div',{},b.l,h('small',{},(b.d?tr(b.d)+' · ':'')+b.c)));const s=sheet('Buttons and commands',h('p',{class:'mut'},'Commands ending with … are typed into the box, you finish them. Hold a button to edit it.'),...this.tools.map(row),h('h2',{style:'margin-top:18px'},'Directions'),...DIRS.map(d=>row({l:d[0],c:d[1],d:d[2],i:'cmp'})),h('div',{class:'row'},btn('Edit buttons',()=>{s.close();this.editTools()},'p')))}
-  menu(){const s=sheet(this.g.title,...[['hist','Transcript',()=>this.history()],['help','Buttons and commands',()=>this.help()],['flag','Add-on packs',()=>manage(this.g,async k=>{this.packs=await packs(this.g);this.addon(k)})],['tool','Edit buttons',()=>this.editTools()],['text','Display',()=>this.look()],['kbd',cfg.kbType==='app'?'Use the Android keyboard':'Use the built-in keyboard',()=>{cfg.kbType=cfg.kbType==='app'?'system':'app';cfg.kbOpen=true;saveCfg();this.kbMode();if(cfg.kbType==='system')this.toggleKb(true)}],TB?.rotate&&['rot','Rotate the screen',()=>TB.rotate()],['gear','Engine info',()=>this.wk.postMessage({t:'stat'})],['play','Restart the game',async()=>{if(await ask('Restart the game','The game opens again. Your save files stay.','Restart')){const g=this.g;this.stop();play(g)}}]].filter(Boolean).map(([i,t,f])=>h('button',{class:'li',onclick:()=>{s.close();f()}},I(i),h('div',{},t))))}
+  menu(){const s=sheet(this.g.title,...[['save','Save and load',()=>this.saves()],this.g.key&&!this.inp.disabled&&['key','Enter the subscriber key now',()=>this.useKey()],['hist','Transcript',()=>this.history()],['help','Buttons and commands',()=>this.help()],['cube','3D view',()=>this.toggle3()],['flag','Add-on packs',()=>manage(this.g,async k=>{this.packs=await packs(this.g);this.addon(k)})],['tool','Edit buttons',()=>this.editTools()],['text','Display',()=>this.look()],['kbd',cfg.kbType==='app'?'Use the Android keyboard':'Use the built-in keyboard',()=>{cfg.kbType=cfg.kbType==='app'?'system':'app';cfg.kbOpen=true;saveCfg();this.kbMode();if(cfg.kbType==='system')this.toggleKb(true)}],TB?.rotate&&['rot','Rotate the screen',()=>TB.rotate()],['gear','Engine info',()=>this.wk.postMessage({t:'stat'})],['play','Restart the game',async()=>{if(await ask('Restart the game','The game opens again. Your save files stay.','Restart')){const g=this.g;this.stop();play(g)}}]].filter(Boolean).map(([i,t,f])=>h('button',{class:'li',onclick:()=>{s.close();f()}},I(i),h('div',{},t))))}
   look(){const rg=(k,a,b,f)=>{const r=h('input',{type:'range',min:String(a),max:String(b),value:String(cfg[k]),oninput:()=>{cfg[k]=+r.value;saveCfg();f()}});return r},sel=(k,o,f)=>h('select',{class:'in',onchange:e=>{cfg[k]=e.target.value;saveCfg();f()}},...o.map(([v,l])=>h('option',{value:v,selected:cfg[k]===v},l))),sw=(k,f)=>{const b=h('button',{class:'sw',role:'switch','aria-checked':String(!!cfg[k]),onclick:()=>{cfg[k]=!cfg[k];saveCfg();b.setAttribute('aria-checked',String(cfg[k]));f()}});return b};const S=(t,c,d)=>h('div',{class:'set'},h('div',{},t,d&&h('small',{},d)),c);
-    sheet('Display',S('Text size',rg('font',11,28,()=>{this.stage.style.fontSize=cfg.font+'px'})),S('Layout',sel('mode',[['split','Game and text'],['game','Game only'],['text','Text only']],()=>this.fit())),S('Game canvas',sel('shape',[['wide','Wide'],['tall','Tall'],['big','Large map']],()=>{this.metricsNow=this.metrics();this.send({k:'size',m:this.metrics()})}),'Shape the game draws its own interface in'),S('Black game panels',sw('black',()=>this.repaint()),'Dark grey in the game’s own interface becomes pure black'),S('Button bar',sel('toolPos',[['bar','Bottom bar'],['float','Floating'],['off','Hidden']],()=>this.fit())),S('Button size',sel('toolSize',[['s','Small'],['m','Medium'],['l','Large']],()=>this.drawTools())),S('Button labels',sw('toolLbl',()=>this.drawTools())),h('div',{class:'row'},btn('Reset panel sizes',()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()})))}
+    sheet('Display',S('Text size',rg('font',11,28,()=>{this.stage.style.fontSize=cfg.font+'px'})),S('Line spacing',rg('line',12,22,()=>this.type())),S('Bold text',sw('bold',()=>this.type())),S('Layout',sel('mode',[['split','Game and text'],['game','Game only'],['text','Text only']],()=>this.fit())),S('Game canvas',sel('shape',[['wide','Wide'],['tall','Tall'],['big','Large map']],()=>{this.metricsNow=this.metrics();this.send({k:'size',m:this.metrics()})}),'Shape the game draws its own interface in'),S('Black game panels',sw('black',()=>this.repaint()),'Dark grey in the game’s own interface becomes pure black'),S('Button bar',sel('toolPos',[['bar','Bottom bar'],['float','Floating'],['off','Hidden']],()=>this.fit())),S('Button size',sel('toolSize',[['s','Small'],['m','Medium'],['l','Large']],()=>this.drawTools())),S('Button labels',sw('toolLbl',()=>this.drawTools())),h('div',{class:'row'},btn('Reset panel sizes',()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()})))}
+  type(){this.stage.style.lineHeight=cfg.line/10;this.stage.style.fontWeight=cfg.bold?500:400}
   repaint(){for(const w of this.w.values())if(w.type===5){w.stale=true;this.paint(w)}}
   history(){const t=h('div',{class:'hist'});t.textContent=[...this.log,this.main?this.main.el.innerText:''].join('\n').slice(-400000)||tr('No text yet.');const s=sheet('Transcript',t);s.el.scrollTop=s.el.scrollHeight}
   // ---- input
@@ -138,8 +155,22 @@ class Player{
     }
   }
   crash(msg,pc){this.busy(false);this.flushFiles();const s=sheet('The game stopped',h('p',{},msg),pc&&h('p',{class:'path'},'pc 0x'+pc),h('div',{class:'row'},btn('Restart',()=>{s.close();const g=this.g;this.stop();play(g)},'p'),btn('Close',()=>{s.close();history.back()})))}
-  flushFiles(){for(const[n,d]of this.pend)d?put('files',[this.g.id,n],{d,t:Date.now()}):del('files',[this.g.id,n]);this.pend.clear()}
+  async flushFiles(){const J=[...this.pend];this.pend.clear();await Promise.all(J.map(([n,d])=>d?put('files',[this.g.id,n],{d,t:Date.now(),...(n.endsWith('.glksave')?this.meta:null)}):del('files',[this.g.id,n])))}
+  // a small picture of the moment for the save list
+  async shot(){let W=480,H=300,c=h('canvas',{width:W,height:H}),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);const fit=s=>{const k=Math.max(W/s.width,H/s.height);x.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k)};try{const g=this.gfxWins().filter(w=>w.cv&&w.cv.width>40).sort((a,b)=>b.cv.width*b.cv.height-a.cv.width*a.cv.height)[0];if(this.v3){this.v3.draw();fit(this.v3.cv)}else if(g){const s=g.cv,k=Math.min(W/s.width,H/s.height);x.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k)}else return null;return await new Promise(r=>c.toBlob(r,'image/webp',.8))}catch{return null}}
+  async saveMeta(){this.meta={place:this.place(),shot:await this.shot()}}
+  async loaded(n){const f=await get('files',[this.g.id,n+'.glksave']);if(f?.place){this.pl=f.place;this.pt=this.main?.turn}}
+  newName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return(this.place()||this.g.title).replace(/[^\p{L}\d -]/gu,'').trim()+` ${p(d.getDate())}-${p(d.getMonth()+1)} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`}
+  auto(n,cmd){this.ans=n;clearTimeout(this.at);this.at=setTimeout(()=>{if(this.ans){this.ans=null;toast('The game did not answer. Try it from its own menu')}},12000);if(cmd)this.submit(cmd)}
+  useKey(){if(!this.g.key)return toast('Write your key under Customize on the home screen first');this.keyN=0;this.quick('update donators password')}
+  menuFind(re){const C=this.charW,L=this.main&&C?[...this.main.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()):[],at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),to=L.findIndex(x=>re.test(x.textContent));return at>=0&&to>=0?to-at:null}
+  doLoad(n){const b=n.replace(/\.glksave$/,'');if(!this.inp.disabled)return this.auto(b,'restore');const k=this.menuFind(/^\s*>?\s*(restore|load)\b.*(save|game)/i);if(k!==null){this.auto(b);return k?this.menuGo(k):this.char('enter')}this.toLoad=n;toast('It loads as soon as the game accepts commands')}
+  async saves(){await this.flushFiles();const can=!this.inp.disabled;saves(this.g,{load:n=>this.doLoad(n),save:can&&(async n=>{this.auto(n,'save')}),name:this.newName(),renamed:(a,b,f)=>this.wk.postMessage({t:'files',del:a,add:b,d:f?.d})})}
+  // the supporter key question: typed in once on the home screen, answered here
+  askKey(L,C){const k=this.g.key;if(!k||!this.main||this.keyN>=2||L&&this.inp.value)return false;const t=(this.main.turn?.innerText||'').slice(-700),re=this.g.keyOn?new RegExp(this.g.keyOn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):/seven.digit number|7.digit number|(password|subscriber|supporter|donator|unlock|access)[^\n]{0,60}(key|code|password|enter|type)|(enter|type|what is)[^\n]{0,80}(password|key\b(?! to)|code)/i;if(!re.test(t)||/password successfully/i.test(t)||/press (any|a) key|not recognised|not understood/i.test(t.slice(-160)))return false;this.keyN=(this.keyN||0)+1;toast('Key filled in');if(L){this.submit(k)}else{this.keyq=[...k,'enter'];this.char(this.keyq.shift())}return true}
   async prompt(m){
+    if(m.usage===1){if(m.mode!==2)await this.saveMeta();if(this.ans){const n=this.ans;this.ans=null;clearTimeout(this.at);if(m.mode===2)await this.loaded(n);this.wk.postMessage({t:'prompt',name:n});toast(m.mode===2?'Loaded':'Saved');return}
+      await this.flushFiles();let d=false;const go=async n=>{d=true;if(m.mode===2)await this.loaded(n);this.wk.postMessage({t:'prompt',name:n});toast(m.mode===2?'Loaded':'Saved')};await saves(this.g,m.mode===2?{load:n=>go(n.replace(/\.glksave$/,''))}:{save:go,name:this.newName()});if(!d)this.wk.postMessage({t:'prompt',name:null});return}
     const ext={0:'.glkdata',1:'.glksave',2:'.txt',3:'.txt'}[m.usage]||'';await this.flushFiles();const list=(await entries('files',this.g.id)).filter(([n])=>n.endsWith(ext)).sort((a,b)=>b[1].t-a[1].t),rd=m.mode===2;
     const i=h('input',{class:'in',value:rd?'':'kayıt '+(list.length+1),'aria-label':'Dosya adı'});let done=false;const fin=n=>{done=true;s.close();this.wk.postMessage({t:'prompt',name:n})};
     const s=sheet(rd?'Dosya aç':'Dosya kaydet',!rd&&i,...list.map(([n,f])=>h('button',{class:'li',onclick:async()=>{if(rd||await ask('Üzerine yaz',n+' değişecek.','Yaz'))fin(n.slice(0,-ext.length))}},I('save'),h('div',{},n,h('small',{},new Date(f.t).toLocaleString('tr'))))),rd&&!list.length&&h('p',{class:'mut'},'Kayıt yok.'),h('div',{class:'row'},!rd&&btn('Kaydet',()=>fin(i.value.trim()||'kayıt'),'p'),btn('Vazgeç',()=>fin(null))));s.done.then(()=>{if(!done)this.wk.postMessage({t:'prompt',name:null})});
@@ -153,9 +184,11 @@ class Player{
     this.req=m.req;const L=m.req.find(r=>r.line),C=!L&&m.req.find(r=>r.char);this.inp.disabled=!L;this.charW=C?C.id:null;if(L||C)this.busy(false);
     this.bar.hidden=!!C;this.cont.hidden=!C;if(L&&L.line.init&&!this.inp.value)this.inp.value=L.line.init;this.undoB.disabled=m.rw<2;
     if(C&&this.keyq.length)this.char(this.keyq.shift());else if(L)this.keyq=[];
+    if(this.toLoad&&(L||this.menuFind(/^\s*>?\s*(restore|load)\b.*(save|game)/i)!==null)){const n=this.toLoad;this.toLoad=null;this.doLoad(n);return}
+    if((L||C&&!this.keyq.length)&&this.askKey(L,C))return;
     this.prompts();
     if(L&&matchMedia('(pointer:fine)').matches)this.inp.focus({preventScroll:true});
-    if(text)this.bottom();this.caption();
+    if(text)this.bottom();this.caption();if(this.v3?.sc)this.v3.hint.textContent=this.place()||this.v3.sc.title;
   }
   bottom(){const m=this.main;if(!m)return;const e=m.el,t=m.turn;requestAnimationFrame(()=>{if(t&&t.isConnected&&t.offsetHeight>e.clientHeight-20&&t.previousElementSibling)e.scrollTop=t.offsetTop-e.offsetTop-8;else e.scrollTop=e.scrollHeight})}
   layout(list){
@@ -209,7 +242,7 @@ class Player{
     if(this.req.find(q=>q.id===w.id&&q.mouse)){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x,y})}else if(this.charW)this.char(' ')}
   // ---- graphics: newest frame wins, bitmaps cached at draw size, partial frames show while pictures load
   sizeGfx(w,k){const x=w.x,q=Math.max(.4,Math.min(2,k*Math.min(3,devicePixelRatio))),W=Math.max(1,Math.round(x.w*q)),H=Math.max(1,Math.round(x.h*q));if(Math.abs(w.cv.width-W)>W*.06||Math.abs(w.cv.height-H)>H*.06){w.nq=[W,H,q];w.stale=true;if(w.frame.length||!w.cv._i){w.cv._i=1;this.paint(w)}}}
-  addGfx(w,ops){for(const o of ops){if(o[0]==='f'&&o[2]<=0&&o[3]<=0&&o[2]+o[4]>=w.x.w&&o[3]+o[5]>=w.x.h){w.ops=[];w.frame=[];w.stale=true}w.ops.push(o);w.frame.push(o)}if(w.frame.length>6000)w.frame.splice(0,w.frame.length-6000);this.paint(w)}
+  addGfx(w,ops){for(const o of ops){if(o[0]==='f'&&o[2]<=0&&o[3]<=0&&o[2]+o[4]>=w.x.w&&o[3]+o[5]>=w.x.h){w.ops=[];w.frame=[];w.stale=true}w.ops.push(o);w.frame.push(o)}if(w.frame.length>6000)w.frame.splice(0,w.frame.length-6000);this.paint(w);if(cfg.v3d)this.view3()}
   async paint(w){
     if(w.painting){w.again=true;return}w.painting=true;
     try{do{w.again=false;const all=w.stale,ops=all?w.frame.slice():w.ops;w.ops=[];w.stale=false;if(w.nq){[w.cv.width,w.cv.height,w.q]=w.nq;w.nq=null}const q=w.q||1;
@@ -223,7 +256,7 @@ class Player{
   async url(n){if(this.urls.has(n))return this.urls.get(n);const b=await this.blob(n).catch(()=>null);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(n,u);if(this.urls.size>160){const k=this.urls.keys().next().value;URL.revokeObjectURL(this.urls.get(k));this.urls.delete(k)}return u}
   bitmap(n,w,hh){
     const k=this.bk(n,w,hh),c=this.bmp.get(k);if(c){this.bmp.delete(k);this.bmp.set(k,c);return c}w=Math.max(1,Math.ceil(w));hh=Math.max(1,Math.ceil(hh));
-    const p=(async()=>{const b=await this.blob(n);if(!b){this.bmp.set(k,{});return null}const i=await createImageBitmap(b,{resizeWidth:w,resizeHeight:hh,resizeQuality:'medium'});this.bmp.set(k,i);this.bmpB+=w*hh*4;
+    const p=(async()=>{const b=await this.blob(n);if(!b){this.bmp.set(k,{});return null}const i=await createImageBitmap(b,{resizeWidth:w,resizeHeight:hh,resizeQuality:'high'});this.bmp.set(k,i);this.bmpB+=w*hh*4;
       if(this.bmpB>cfg.cache*1048576)for(const[o,v]of this.bmp){if(this.bmpB<=cfg.cache*943718||this.bmp.size<40)break;if(v.then)continue;this.bmp.delete(o);this.bmpB-=(v.width||0)*(v.height||0)*4}return i})().catch(e=>{console.warn('image',n,e);this.bmp.set(k,{});return null});
     this.bmp.set(k,p);return p;
   }

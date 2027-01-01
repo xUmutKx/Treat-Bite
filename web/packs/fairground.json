@@ -18,7 +18,12 @@
   "exam": 0,
   "rhythm": 0,
   "mech": 0,
-  "diploma": 0
+  "diploma": 0,
+  "bumper": 0,
+  "ghost": 0,
+  "letter": 0,
+  "plant": 0,
+  "ferry": 0
  },
  "show": {
   "tickets": "Tickets",
@@ -36,30 +41,35 @@
      "to": "gate",
      "if": "button=0",
      "say": "\"Lost it in the Mirror Maze. Bring it back and I will owe you one. I do not enjoy owing people.\"",
-     "set": "asked=1"
+     "set": "asked=1",
+     "who": "vesper"
     },
     {
      "l": "Give her the velvet button",
      "to": "gate",
      "if": "button=1",
      "set": "button=2,tickets+=6,favour+=1",
-     "say": "She turns it over twice, then sews it on while you watch. Six tickets appear in your hand. \"Now we are even. Almost.\""
+     "say": "She turns it over twice, then sews it on while you watch. Six tickets appear in your hand. \"Now we are even. Almost.\"",
+     "who": "vesper"
     },
     {
      "l": "Walk to the Midway",
      "to": "midway",
-     "icon": "map"
+     "icon": "map",
+     "dir": "n"
     },
     {
      "l": "Enter the Big Top",
      "to": "bigtop",
-     "icon": "flag"
+     "icon": "flag",
+     "dir": "e"
     },
     {
      "l": "Extra Credit Hall",
      "to": "hall",
      "icon": "book",
-     "s": "Classes with real rewards"
+     "s": "Classes with real rewards",
+     "dir": "w"
     },
     {
      "l": "Leave",
@@ -67,7 +77,15 @@
      "icon": "back"
     }
    ],
-   "icon": "flag"
+   "icon": "flag",
+   "wall": "#7a2f8f",
+   "who": [
+    {
+     "id": "vesper",
+     "n": "Madame Vesper",
+     "col": "#c79bff"
+    }
+   ]
   },
   "midway": {
    "t": "The Midway",
@@ -117,15 +135,18 @@
     },
     {
      "l": "Carousel",
-     "to": "carousel"
+     "to": "carousel",
+     "dir": "e"
     },
     {
      "l": "Mirror Maze",
-     "to": "maze"
+     "to": "maze",
+     "dir": "w"
     },
     {
      "l": "Ferris wheel",
-     "to": "wheel"
+     "to": "wheel",
+     "dir": "n"
     },
     {
      "l": "Prize counter",
@@ -135,10 +156,19 @@
     {
      "l": "Back to the gate",
      "to": "gate",
-     "icon": "back"
+     "icon": "back",
+     "dir": "s"
     }
    ],
-   "icon": "bolt"
+   "icon": "bolt",
+   "wall": "#8f3a5a",
+   "who": [
+    {
+     "id": "otto",
+     "n": "Otto",
+     "col": "#ffb74d"
+    }
+   ]
   },
   "carousel": {
    "t": "The Slow Carousel",
@@ -159,15 +189,25 @@
      "to": "carousel",
      "say": "\"She bought this place to shut it down. Then she heard the organ. Nobody tells her that we know.\"",
      "if": "calm>0",
-     "set": "favour+=1"
+     "set": "favour+=1",
+     "who": "nadia"
     },
     {
      "l": "Back to the Midway",
      "to": "midway",
-     "icon": "back"
+     "icon": "back",
+     "dir": "w"
     }
    ],
-   "icon": "again"
+   "icon": "again",
+   "wall": "#3a5f8f",
+   "who": [
+    {
+     "id": "nadia",
+     "n": "Nadia",
+     "col": "#8ab4f8"
+    }
+   ]
   },
   "maze": {
    "t": "Mirror Maze",
@@ -193,16 +233,28 @@
     {
      "l": "Back to the Midway",
      "to": "midway",
-     "icon": "back"
+     "icon": "back",
+     "dir": "e"
     }
    ],
-   "icon": "map"
+   "icon": "map",
+   "wall": "#5a5a7a"
   },
   "wheel": {
    "t": "Ferris Wheel",
    "d": "The gondola climbs until the whole mansion is a model on a table. From up here you can see one lit window that is not on any map.",
    "prompt": "view from a ferris wheel gondola over a dark mansion with a single lit window, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
+    {
+     "l": "Bumper cars",
+     "to": "bumper",
+     "dir": "e"
+    },
+    {
+     "l": "Ghost house",
+     "to": "ghost",
+     "dir": "w"
+    },
     {
      "l": "Spin the lucky panel",
      "s": "2 tickets",
@@ -225,10 +277,12 @@
     {
      "l": "Back to the Midway",
      "to": "midway",
-     "icon": "back"
+     "icon": "back",
+     "dir": "s"
     }
    ],
-   "icon": "star"
+   "icon": "star",
+   "wall": "#2f6f7a"
   },
   "bigtop": {
    "t": "The Big Top",
@@ -260,15 +314,30 @@
      "to": "opening",
      "need": "act>=2",
      "no": "Iris shakes her head. \"Two acts first. Then the lights.\"",
-     "icon": "flag"
+     "icon": "flag",
+     "dir": "n"
     },
     {
      "l": "Back to the gate",
      "to": "gate",
-     "icon": "back"
+     "icon": "back",
+     "dir": "w"
     }
    ],
-   "icon": "flag"
+   "icon": "flag",
+   "wall": "#9a2f3a",
+   "who": [
+    {
+     "id": "iris",
+     "n": "Iris",
+     "col": "#f28b82"
+    },
+    {
+     "id": "dollop",
+     "n": "Dollop",
+     "col": "#ffe082"
+    }
+   ]
   },
   "opening": {
    "t": "Opening Night",
@@ -290,10 +359,24 @@
     {
      "l": "Step back into the wings",
      "to": "bigtop",
-     "icon": "back"
+     "icon": "back",
+     "dir": "s"
     }
    ],
-   "icon": "star"
+   "icon": "star",
+   "wall": "#a8822a",
+   "who": [
+    {
+     "id": "vesper",
+     "n": "Madame Vesper",
+     "col": "#c79bff"
+    },
+    {
+     "id": "iris",
+     "n": "Iris",
+     "col": "#f28b82"
+    }
+   ]
   },
   "prize": {
    "t": "Prize Counter",
@@ -321,10 +404,12 @@
     {
      "l": "Back to the Midway",
      "to": "midway",
-     "icon": "back"
+     "icon": "back",
+     "dir": "s"
     }
    ],
-   "icon": "star"
+   "icon": "star",
+   "wall": "#8f6a2f"
   },
   "hall": {
    "t": "Extra Credit Hall",
@@ -374,10 +459,208 @@
     {
      "l": "Back to the gate",
      "to": "gate",
-     "icon": "back"
+     "icon": "back",
+     "dir": "e"
     }
    ],
-   "icon": "book"
+   "icon": "book",
+   "wall": "#5f4a3a",
+   "who": [
+    {
+     "id": "quill",
+     "n": "Professor Quill",
+     "col": "#81c995"
+    }
+   ]
+  },
+  "bumper": {
+   "t": "Bumper Cars",
+   "d": "Twelve little cars hum under a net of sparks. MARGIT, forty-four, runs the floor in racing gloves and has never once been hit.\n\"Somebody stole my trophy,\" she says. \"I know who. I want to beat them fairly.\"",
+   "prompt": "a 44 year old woman in racing gloves beside glowing bumper cars under a sparking ceiling net, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "icon": "bolt",
+   "wall": "#7a4a1f",
+   "who": [
+    {
+     "id": "margit",
+     "n": "Margit",
+     "col": "#ff8a65"
+    }
+   ],
+   "c": [
+    {
+     "l": "Race Margit",
+     "s": "1 ticket",
+     "icon": "bolt",
+     "game": "timing",
+     "zone": 14,
+     "speed": 1.5,
+     "need": "tickets>0",
+     "no": "You need a ticket.",
+     "set": "tickets-=1",
+     "win": "tickets+=4,bumper+=1",
+     "won": "You tap her back wheel. For a moment she is furious, then delighted.",
+     "lost": "She is behind you. She was always behind you."
+    },
+    {
+     "l": "Ask who took the trophy",
+     "to": "bumper",
+     "who": "margit",
+     "if": "bumper=0",
+     "say": "\"Win once and I will tell you,\" says Margit."
+    },
+    {
+     "l": "Ask who took the trophy",
+     "to": "bumper",
+     "who": "margit",
+     "if": "bumper>0&letter=0",
+     "set": "letter=1",
+     "say": "\"The ghost,\" she says, perfectly serious. \"He signs for things.\" She gives you an unpaid bill addressed to the Ghost House."
+    },
+    {
+     "l": "Back to the Ferris wheel",
+     "to": "wheel",
+     "dir": "w",
+     "icon": "back"
+    }
+   ]
+  },
+  "ghost": {
+   "t": "Ghost House",
+   "d": "A cardboard skeleton salutes. Behind it sits CASIMIR, sixty-one, the ghost, drinking tea with his sheet folded over his knees.\nA trophy on the shelf is trying to look like a vase.",
+   "prompt": "a 61 year old man in a ghost costume drinking tea behind a cardboard skeleton, a trophy on the shelf, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "icon": "eye",
+   "wall": "#3d4a3f",
+   "who": [
+    {
+     "id": "casimir",
+     "n": "Casimir",
+     "col": "#b0bec5"
+    }
+   ],
+   "c": [
+    {
+     "l": "Walk through without screaming",
+     "icon": "heart",
+     "game": "sequence",
+     "length": 5,
+     "win": "tickets+=2",
+     "won": "You keep the rhythm of your own breathing. Casimir applauds from inside a cupboard.",
+     "lost": "You scream at a coat rack. It was a good coat rack."
+    },
+    {
+     "l": "Hand over the bill",
+     "to": "ghost",
+     "who": "casimir",
+     "if": "letter=1&ghost=0",
+     "set": "ghost=1,prizes+=1,favour+=1",
+     "say": "He reads it twice. \"Nobody ever wrote to me before.\" He returns the trophy and gives you a tin star for the trouble."
+    },
+    {
+     "l": "Talk about the sheet",
+     "to": "ghost",
+     "who": "casimir",
+     "say": "\"Cotton,\" says Casimir. \"Polyester does not float.\""
+    },
+    {
+     "l": "Boat landing",
+     "to": "lake",
+     "dir": "n"
+    },
+    {
+     "l": "Back to the Ferris wheel",
+     "to": "wheel",
+     "dir": "e",
+     "icon": "back"
+    }
+   ]
+  },
+  "lake": {
+   "t": "Lantern Lake",
+   "outdoor": 1,
+   "d": "Black water, paper lanterns, one boat. The other side is not on any map of the fairground.\nThe rope is tied with a knot you have to remember, not untie.",
+   "prompt": "a dark lake with floating paper lanterns and one small wooden boat, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "icon": "star",
+   "wall": "#1f4a5a",
+   "c": [
+    {
+     "l": "Untie the knot",
+     "icon": "hand",
+     "game": "memory",
+     "pairs": 7,
+     "tries": 18,
+     "if": "ferry=0",
+     "win": "ferry=1",
+     "won": "The rope falls open as if it had been waiting for you to ask properly.",
+     "lost": "The knot is exactly as it was, and a little smug."
+    },
+    {
+     "l": "Row to the glasshouse",
+     "to": "glass",
+     "dir": "n",
+     "need": "ferry=1",
+     "no": "The boat is still tied up."
+    },
+    {
+     "l": "Make a wish",
+     "s": "1 ticket",
+     "icon": "star",
+     "game": "wheel",
+     "chance": 35,
+     "need": "tickets>0",
+     "no": "You need a ticket.",
+     "set": "tickets-=1",
+     "win": "tickets+=4,calm+=1",
+     "won": "A lantern drifts back with four tickets folded inside.",
+     "lost": "The lantern goes out. The wish may still be travelling."
+    },
+    {
+     "l": "Back to the Ghost House",
+     "to": "ghost",
+     "dir": "s",
+     "icon": "back"
+    }
+   ]
+  },
+  "glass": {
+   "t": "Glasshouse Seminar",
+   "d": "Extra credit, by water. DOCTOR IVY LUND, thirty-nine, teaches night botany to adults who missed the boat, literally.\n\"One class, one credit. The plants grade you, not me.\"\nCredits: {credit}",
+   "prompt": "a 39 year old botanist teaching in a glowing greenhouse at night, strange luminous plants, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "icon": "book",
+   "wall": "#2f6b45",
+   "who": [
+    {
+     "id": "ivy",
+     "n": "Doctor Lund",
+     "col": "#81c995"
+    }
+   ],
+   "c": [
+    {
+     "l": "Night botany",
+     "icon": "book",
+     "game": "sequence",
+     "length": 7,
+     "pace": 480,
+     "if": "plant=0",
+     "win": "plant=1,credit+=1,tickets+=2",
+     "won": "The flowers open in the order you gave them. One credit, and two tickets from a very pleased orchid.",
+     "lost": "The orchid closes. Doctor Lund writes \"try again\" on a leaf."
+    },
+    {
+     "l": "Ask for her help with the finale",
+     "to": "glass",
+     "who": "ivy",
+     "if": "plant=1&favour<3",
+     "set": "favour+=1",
+     "say": "\"I will bring fireflies,\" says Doctor Lund. \"They are union, so be polite.\""
+    },
+    {
+     "l": "Row back",
+     "to": "lake",
+     "dir": "s",
+     "icon": "back"
+    }
+   ]
   }
  }
 }

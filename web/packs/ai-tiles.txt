@@ -1,0 +1,30 @@
+You are drawing map tiles for a text adventure. The map is a grid of square rooms seen straight from above. Every room is two pictures on top of each other: a FLOOR and a WALL FRAME.
+
+PLACE (edit this line): a circus: big top, ticket hall, mirror maze, prize counter, backstage
+STYLE (edit this line): clean digital painting, soft light from above, rich colours, thin dark outlines
+SIZE: 568 x 568 pixels each (the game shows them at 142 x 142), PNG
+
+Layer 1, floors: one for each room
+- Seen exactly from above, no perspective, no horizon, no walls, no text, no people.
+- Fully opaque, edge to edge.
+- Plain floor material first, then what makes this room itself, flat and from above:
+  a ring and spotlights for the big top, a booth and a ticket roll for the ticket hall, and so on.
+- Keep big objects near the corners. Leave the middle third and a path to the middle of each side free: the player marker and the doors are there.
+- Same scale everywhere: a door is one third of the side.
+
+Layer 2, wall frame: one set for the whole place
+- Completely transparent in the middle. Only a wall along the edges, 20 to 28 pixels thick, seen from above, same colour and material all around.
+- A door is a gap in the exact middle of a side, 190 pixels wide, with two small door posts.
+- Draw the closed frame first, then make the others by opening gaps in it. Names say which sides are open:
+  closed, n, e, s, w, ne, ns, nw, es, ew, sw, nes, new, nsw, esw, nesw
+- All sixteen must line up exactly when placed on each other.
+
+Optional, for the first-person view
+- wallfront.png  512 x 256, the same wall seen straight from the front, left and right edges tile
+- one picture per item, 512 x 512, seen from the front, transparent background
+
+File names
+- To replace a picture that is already in the game, use its number or its name from the picture list: 345.png or walls n.png
+- New ones: floor-bigtop.png, walls-n.png
+
+Put everything into one zip. Before you answer, check: floors opaque, frames transparent in the middle, gaps centred, nothing drawn in perspective.

@@ -30,6 +30,7 @@ onmessage=({data:q})=>{
       for(const[a,s]of q.texts){const i=ix.get(a),e=i!==undefined&&codes?encode(s):null;if(e&&e.length<=end[i]-a){c.fill(0,a,end[i]);c.set(e,a);fit++}rest.push([a,s])}
       // checksum
       const v=new DataView(c.buffer);v.setUint32(32,0);let sum=0;const ext=v.getUint32(12);for(let i=0;i<ext;i+=4)sum=(sum+v.getUint32(i))>>>0;v.setUint32(32,sum);postMessage({id:q.id,story:c,rest,fit},[c.buffer])}
+    else if(q.t==='figs'){m=new Uint8Array(q.story);dv=new DataView(m.buffer);build();const s=new Set();for(const t of text)if(/^Figure of \S/i.test(t)&&t.length<120&&!/[.!?]\s*$/.test(t))s.add(t.slice(10));postMessage({id:q.id,figs:[...s]})}
     else if(q.t==='dump')postMessage({id:q.id,list:addr.map((a,i)=>[a,text[i]])});
   }catch(e){postMessage({id:q.id,err:String(e.message||e)})}
 };

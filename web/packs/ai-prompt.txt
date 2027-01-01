@@ -17,7 +17,12 @@ Rules
 
 What to give me back
 1. A file called pack.json, in exactly the format below. Valid JSON only: double quotes, no comments, no trailing commas.
-2. One square picture per place, 1024 x 1024, PNG or JPG, no text in the picture. The file name is the room id: gate.png, midway.png and so on. All pictures share one art style.
+2. Pictures, PNG, no text in them, all in one art style:
+   - <room id>.png          1024 x 1024, the place seen at eye level
+   - floor-<room id>.png    512 x 512, the floor seen straight from above, flat light, edges that tile, with what belongs to that room painted on it
+   - wall-<room id>.png     512 x 256, a flat front view of the wall, edges that tile left and right
+   - npc-<person id>.png    512 x 1024, one adult person standing, full body, facing the viewer, transparent background
+   The player draws each room in first person from the floor, wall and person pictures. Any picture you leave out is replaced by a simple drawn one.
 3. Put pack.json and a folder called images into one zip file. If you cannot make files, write the JSON in one code block, then the picture prompts as a list "room id: prompt".
 
 Format
@@ -34,9 +39,11 @@ Format
    "d": "First paragraph.\nSecond paragraph. You have {tickets} tickets.",
    "prompt": "picture description for an image generator, including the shared art style",
    "icon": "flag",
+   "wall": "#7a2f8f",
+   "who": [{"id": "vesper", "n": "Madame Vesper", "col": "#c79bff"}],
    "c": [
-    {"l": "Walk to the midway", "to": "midway", "icon": "map"},
-    {"l": "Ask about the key", "to": "gate", "if": "clue=0", "set": "clue=1,tickets+=1", "say": "What happens, shown above the place."},
+    {"l": "Walk to the midway", "to": "midway", "dir": "n", "icon": "map"},
+    {"l": "Ask about the key", "to": "gate", "who": "vesper", "if": "clue=0", "set": "clue=1,tickets+=1", "say": "What happens, shown above the place."},
     {"l": "Ring toss", "s": "1 ticket", "game": "timing", "zone": 20, "speed": 1.1, "need": "tickets>0", "no": "You need a ticket.", "set": "tickets-=1", "win": "tickets+=3", "won": "Text when the player wins.", "lost": "Text when the player loses."},
     {"l": "Leave", "exit": 1, "icon": "back"}
    ]
@@ -45,6 +52,9 @@ Format
 }
 
 Fields
+wall    wall colour, used when there is no wall picture.   outdoor  1 for places without a ceiling
+who     people in the room: id, name, colour.   On a choice, who = the person the player taps for it
+dir     n e s w, the wall where the door is. Keep it consistent: if A leads n to B, B leads s to A. At most four doors per place
 words   commands the player can type to open the pack
 if      the choice is hidden unless this is true        example: clue>=2&tickets>0
 need    the choice is visible but refused, "no" is shown  same form as "if"

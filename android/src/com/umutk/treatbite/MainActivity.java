@@ -21,7 +21,7 @@ import org.json.*;
 public class MainActivity extends Activity {
     static final String HOST = "treatbite.local", BASE = "https://" + HOST;
     static final int PICK_COPY = 1, PICK_LINK = 2, CHOOSER = 3, EXPORT = 4;
-    WebView web; ValueCallback<Uri[]> chooser; OutputStream out; SharedPreferences links; boolean ready; Uri pending;
+    WebView web; ValueCallback<Uri[]> chooser; OutputStream out; SharedPreferences links; boolean ready; Uri pending, dl;
     final Map<String, FileChannel> open = new HashMap<String, FileChannel>();
     final Map<String, Closeable> keep = new HashMap<String, Closeable>();
 
@@ -214,9 +214,20 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
             try { startActivityForResult(i, EXPORT); } catch (ActivityNotFoundException e) { emit("exp", js("ok", false)); }
         } }); }
+        /** Straight into Download/Treat-Bite, no questions. Returns the path, or "" when Android is too old for that. */
+        @JavascriptInterface public String expDownload(String name) {
+            if (Build.VERSION.SDK_INT < 29) return "";
+            try {
+                if (out != null) out.close();
+                ContentValues v = new ContentValues(); v.put("_display_name", name); v.put("mime_type", "application/octet-stream"); v.put("relative_path", "Download/Treat-Bite"); v.put("is_pending", 1);
+                dl = getContentResolver().insert(Uri.parse("content://media/external/downloads"), v); if (dl == null) return "";
+                out = new BufferedOutputStream(getContentResolver().openOutputStream(dl, "w"), 1 << 18);
+                return "Download/Treat-Bite/" + name;
+            } catch (Throwable e) { out = null; dl = null; return ""; }
+        }
         @JavascriptInterface public String expB64(String s) { try { out.write(Base64.decode(s, Base64.DEFAULT)); return ""; } catch (Throwable e) { return "Yazılamadı: " + e.getMessage(); } }
         @JavascriptInterface public String expRange(String id, String off, String len) { try { FileChannel c = channel(id); long o = Long.parseLong(off), n = Long.parseLong(len); while (n > 0) { byte[] b = read(c, o, (int) Math.min(n, 1 << 20)); if (b.length == 0) return "Oyun dosyası eksik"; out.write(b); o += b.length; n -= b.length; } return ""; } catch (Throwable e) { return "Yazılamadı: " + e.getMessage(); } }
-        @JavascriptInterface public String expEnd() { try { out.close(); out = null; return ""; } catch (Throwable e) { return "Yazılamadı: " + e.getMessage(); } }
+        @JavascriptInterface public String expEnd() { try { out.close(); out = null; if (dl != null) { ContentValues v = new ContentValues(); v.put("is_pending", 0); getContentResolver().update(dl, v, null, null); dl = null; } return ""; } catch (Throwable e) { return "Yazılamadı: " + e.getMessage(); } }
         @JavascriptInterface public void immersive(final boolean v) { runOnUiThread(new Runnable() { @Override public void run() { immersive = v; MainActivity.this.bars(); } }); }
         @JavascriptInterface public void bars(final boolean light) { runOnUiThread(new Runnable() { @Override public void run() { lightBars = light; MainActivity.this.bars(); } }); }
         @JavascriptInterface public void rotate() { runOnUiThread(new Runnable() { @Override public void run() {

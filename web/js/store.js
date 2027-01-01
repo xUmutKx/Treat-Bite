@@ -12,7 +12,7 @@ export const putMany=(s,list)=>tx(s,'readwrite',o=>{let r;for(const[k,v]of list)
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 // ---- settings
-const DEF={lang:'en',theme:'amoled',accent:'#ffffff',font:16,mode:'split',shape:'wide',black:true,colors:true,tr:true,serif:false,cache:160,secure:false,splitP:0,splitL:0,kbType:'system',kbOpen:false,kbLayout:'en',kbW:0,kbA:1,toolPos:'bar',toolLbl:false,toolSize:'m'};
+const DEF={lang:'en',theme:'amoled',accent:'#ffffff',font:16,mode:'split',shape:'wide',black:true,colors:true,tr:true,serif:false,cache:160,secure:false,splitP:0,splitL:0,kbType:'system',kbOpen:false,kbLayout:'en',kbW:0,kbA:1,toolPos:'bar',toolLbl:false,toolSize:'m',v3d:false,v3big:true,line:15,bold:false,askSave:false,dev:false};
 export const cfg=Object.assign({},DEF,(()=>{try{return JSON.parse(localStorage.tb_cfg2||'{}')}catch{return{}}})());
 export const saveCfg=()=>{try{localStorage.tb_cfg2=JSON.stringify(cfg)}catch{}};
 
@@ -70,13 +70,13 @@ export async function adoptNative(r){const g={id:r.id,name:r.name,title:gname(r.
 export async function importBytes(name,bytes,extra){return importFile(new File([bytes],name),null,extra)}
 export async function removeGame(g){
   live.delete(g.id);if(g.store==='native')TB.delGame(g.id);else if(g.store==='opfs')await(await(await navigator.storage.getDirectory()).getDirectoryHandle('games')).removeEntry(g.id).catch(()=>{});
-  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id)]);
+  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id),...['names:','uname:','v3:','v3p:','cover:','hot:','btn:'].map(k=>del('meta',k+g.id))]);
 }
 // ---- saving files out. parts: Uint8Array | Blob | {off,len} ranges of src
 const b64=a=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.readAsDataURL(new Blob([a]))});
 export async function saveOut(name,parts,src,onp){
   if(TB){
-    TB.expStart(name);const r=await once('exp');if(!r.ok)return false;let n=0;
+    let where='';if(!cfg.askSave&&TB.expDownload){where=TB.expDownload(name)}if(!where){TB.expStart(name);const r=await once('exp');if(!r.ok)return false}let n=0;
     // merge neighbouring small pieces so the bridge is crossed rarely
     let buf=[],bl=0;const fl=async()=>{if(bl){const e=TB.expB64(await b64(new Blob(buf)));if(e)throw Error(e);buf=[];bl=0}};
     for(const p of parts){
@@ -84,7 +84,7 @@ export async function saveOut(name,parts,src,onp){
       else{const B=p instanceof Blob?p:new Blob([p]);for(let o=0;o<B.size;o+=1<<20){buf.push(B.slice(o,o+(1<<20)));bl+=Math.min(1<<20,B.size-o);if(bl>=1<<20)await fl()}}
       if(onp&&!(++n&63)){onp(n/parts.length);await new Promise(r=>setTimeout(r))}
     }
-    await fl();const e=TB.expEnd();if(e)throw Error(e);return true;
+    await fl();const e=TB.expEnd();if(e)throw Error(e);if(where)dispatchEvent(new CustomEvent('tb-saved',{detail:where}));return true;
   }
   const b=new Blob(parts.map(p=>p.off!==undefined&&!(p instanceof Blob)?src.file.slice(p.off,p.off+p.len):p),{type:'application/octet-stream'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;

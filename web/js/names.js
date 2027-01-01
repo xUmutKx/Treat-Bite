@@ -1,0 +1,22 @@
+// What every picture is. Inform keeps the name of each figure inside the story file, in resource order.
+import {get,put} from './store.js';
+const cache=new Map();
+export async function names(g,story){ // Map number -> {n: name, u: written by the user}
+  let m=cache.get(g.id);if(!m){m=(await get('meta','names:'+g.id))||null;
+    if(!m&&story){m=new Map();try{const w=new Worker(new URL('./strings.js',import.meta.url)),b=(await story()).slice();const r=await new Promise((ok,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):ok(e.data.figs);w.onerror=()=>no(Error('names'));w.postMessage({t:'figs',id:1,story:b},[b.buffer])});w.terminate();
+      const ids=g.idx.res.filter(x=>x[0]==='Pict').map(x=>x[1]).sort((a,b)=>a-b),same=ids.length===r.length,fit=ids.filter(i=>i<=r.length).length;if(r.length>20&&(same||fit>ids.length*.7))r.forEach((n,i)=>m.set(same?ids[i]:i+1,n))}catch(e){console.warn('names',e)}await put('meta','names:'+g.id,m)}
+    if(m)cache.set(g.id,m)}
+  const u=(await get('meta','uname:'+g.id))||new Map(),o=new Map();for(const[k,n]of m||[])o.set(k,{n});for(const[k,n]of u)o.set(k,{n,u:1});return o}
+export async function setName(g,list){const u=(await get('meta','uname:'+g.id))||new Map();for(const[k,n]of list)if(n)u.set(k,n);else u.delete(k);await put('meta','uname:'+g.id,u)}
+export const forget=g=>cache.delete(g.id);
+const TR={'sandık':'chest','yatak':'bed','bez':'diaper','duvar':'walls','zemin':'room','oda':'room','elbise':'dress','çanta':'bag','ayakkabı':'shoe','çorap':'sock','taht':'throne','dolap':'wardrobe','harita':'map','etek':'skirt','kolye':'necklace','kapı':'door','masa':'table','sandalye':'chair','buton':'button','düğme':'button','simge':'icon','tuzak':'trap','iksir':'potion','şapka':'hat','eldiven':'glove','ayna':'mirror','heykel':'statue','hemşire':'nurse','öğretmen':'teacher','prenses':'princess','cadı':'witch','robot':'robot','köpek':'dog','kitap':'book','anahtar':'key','para':'money','yemek':'food','içecek':'drink','şişe':'bottle'};
+export const words=q=>q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).map(w=>TR[w]||w.replace(/ı/g,'i'));
+const G=[['map','Map and rooms',/\b(room|walls?|corridor|path|woods|void|undiscovered|stairs|entrance|lobby|hall|floor|ocean|beach|library|kitchen|garden|street)\b/],['cut','Scenes',/cutscene|\bscene\b|reaction|background|\d+$/],['ui','Buttons and icons',/button|icon|frame|menu|^tl_|_|window|arrow|cursor/],['wear','Clothing',/dress|skirt|diaper|sock|stocking|shoe|heel|boot|bra\b|panties|knickers|brief|thong|corset|glove|collar|necklace|belt|hat|hood|veil|tiara|pant|trouser|short|shirt|top\b|blouse|suit|romper|bib|mitten|bag|cloth|uniform|swimsuit|monokini|plug|onesie|outfit|ring\b|bonnet/],['fur','Furniture and objects',/chest|trunk|tank|bed\b|throne|wardrobe|table|desk|chair|drawer|altar|pedestal|statue|machine|station|cage|door|crib|couch|sofa|box|safe|trap|mirror|lamp|fountain|toilet|bench|shelf|pillar|cart|barrel|bouncer|horse/]];
+export const GROUPS=[...G.map(([k,l])=>[k,l]),['oth','People and the rest']];
+export const group=n=>(G.find(x=>x[2].test(n.toLowerCase()))||['oth'])[0];
+export const doors=n=>{const m=/^walls ([nesw]{1,4})$/i.exec(n||'');return m?m[1].toLowerCase():/^walls?( none)?$/i.test(n||'')?'':null};
+const BIG=/wardrobe|machine|station|statue|door|cage|vending|mirror|lift|elevator|pole|booth/,LOW=/\bbed\b|crib|couch|sofa|table|desk|altar|throne|chair|bench|toilet|horse|bouncer/,MID=/chest|trunk|tank|box|safe|drawer|pedestal|barrel|cart|bucket|fountain/,FLAT=/rug|puddle|mat\b|slab|trapdoor|glue|pit\b|drain/;
+// how a thing stands in the first-person room, unless the player decided otherwise
+export function role(n){n=(n||'').toLowerCase();if(/null|no-image|small image/.test(n))return{shape:'hide',h:.2};if(FLAT.test(n))return{shape:'flat',h:.34};if(BIG.test(n))return{shape:'solid',h:.52};if(LOW.test(n))return{shape:'solid',h:.38};if(MID.test(n))return{shape:'solid',h:.27};if(/painting|poster|picture|photo|sign|screen/.test(n))return{shape:'wall',h:.3};return{shape:'stand',h:.2}}
+// the game's own picture of somebody, found by name
+export function portrait(all,who){const w=who.toLowerCase().replace(/\(.*?\)/g,'').replace(/^(an?|the|your|some)\s+/,'').trim();if(!w)return 0;let b=0,bl=99;for(const[k,{n}]of all){const s=n.toLowerCase();if(s===w)return k;if(s.includes(w)&&!/cutscene|scene|button|icon|interact|background|\d{2}/.test(s)&&s.length<bl&&(s.startsWith(w)||s.endsWith(w))){b=k;bl=s.length}}return b}

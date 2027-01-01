@@ -51,6 +51,7 @@ onmessage=async({data:m})=>{
     turnStart=performance.now();go();break}
   case'in':send(m.i);break;
   case'prompt':{const v=glk.prompted(m.name);vm.resume(v);turnStart=performance.now();go();break}
+  case'files':if(m.del)host.files.delete(m.del);if(m.add)host.files.set(m.add,m.d);break;
   case'hide':hidden=m.v;host.timer(hidden?0:glk?glk.timer:0);if(hidden)clearInterval(ticks);break;
   case'rewind':{
     if(!glk.wait||marks.length<2){postMessage({t:'rewound',ok:false,msg:'Nothing to undo'});break}

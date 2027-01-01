@@ -26,3 +26,12 @@ No game files are in this repository. `android/treatbite.jks` is a fixed key so 
 - Inform 7, Inform 6, inblorb: Graham Nelson and contributors, Artistic License 2.0. WASM build: npm `inform7` (zicklag), MIT or Apache-2.0
 - `@bjorn3/browser_wasi_shim`: MIT or Apache-2.0
 - Accelerated veneer functions follow Glulxe's `accel.c`: Andrew Plotkin, MIT
+
+## New in 2.1
+
+- **First-person 2.5D view** (cube button): rooms, doors, items and people are rebuilt from the map the game draws. Developer mode adds *Arrange the room*: drag things, choose how they stand, use your own pictures.
+- **Save screen** with a picture of the moment, place, time and note. Loads from the home screen too.
+- **Customize** a game: name, cover, note, subscriber key that is typed in when the game asks, lock and hide behind a PIN.
+- **Picture names** read from the story file, so images can be searched by name.
+- **Developer mode**: tap the version in Settings seven times. Editing, Projects and Files are hidden until then.
+- Exports go to `Download/Treat-Bite` without asking (Android 10+).
