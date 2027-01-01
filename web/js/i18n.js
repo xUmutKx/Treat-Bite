@@ -1,6 +1,36 @@
 // Two interface languages. Each line: Turkish|English. Source strings may be in either language.
 import {cfg} from './store.js';
-const D=`Kaldığın yerden devam ediyor|Continuing where you left off
+const D=`Envanter|Inventory
+Konuş|Talk
+Tokat|Slap
+Diz|Knee
+Tekme|Kick
+Aç|Open
+Kapat|Close
+Hepsini al|Take everything
+Dinlen|Rest
+Otur|Sit
+İç|Drink
+Ye|Eat
+İçeri gir|Go in
+Yukarı çık|Go up
+Oyun tuşları|Game buttons
+Burada şu an bir şey yok.|Nothing here right now.
+Aşağı in|Go down
+Al|Take
+Giy|Wear
+Çıkar|Take off
+Bırak|Drop
+Kullan|Use
+Bak|Look at
+Oyunun menüsü|Game menu
+Başka|Other
+Yıkan|Wash
+Üstünde bir şey yok.|You carry nothing.
+Görünüşün|Your figure
+Görsellerin küçük kopyaları|Small copies of the pictures
+Odalar, mobilyalar ve kişiler 200 pikselde tek zip; bütün oyun yerine birkaç megabayt|Rooms, furniture and people at 200 pixels in one zip, a few megabytes instead of the whole game
+Kaldığın yerden devam ediyor|Continuing where you left off
 Otomatik kayıt|Autosave
 Devam et|Continue
 Uygulamaya kopyala|Copy into the app

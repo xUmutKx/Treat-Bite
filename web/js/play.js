@@ -1,5 +1,5 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
-import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=700;
 export let cur=null;
 export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;cur.fresh=!!o.fresh;cur.slot=o.slot??-1;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
@@ -69,13 +69,21 @@ class Player{
   needNames(){if(!this.nq)this.nq=names(this.g,async()=>await get('meta','story:'+this.g.id)||this.src.bytes(this.g.idx.story[0],this.g.idx.story[1])).then(m=>{this.nm=m;if(cfg.v3d)this.view3()}).catch(e=>console.warn(e))}
   toggle3(v=!cfg.v3d){cfg.v3d=v;saveCfg();if(v&&$.dataset.mode==='text')this.setMode('split');this.view3(true)}
   view3(tell){clearTimeout(this.v3t);this.v3t=setTimeout(async()=>{
-    const off=()=>{this.v3?.destroy();this.v3=null;this.v3w=null};if(!cfg.v3d||!$.isConnected||$.hidden)return off();
-    const w=[...this.w.values()].filter(w=>w.type===5&&w.frame.length>20).sort((a,b)=>b.frame.length-a.frame.length)[0];this.fg??=new Map();const fig=t=>{let c=this.fg.get(t);if(!c)this.fg.set(t,c=label(t,{fig:1}));return c};
-    this.needNames();let why='';const my=this.v3n=(this.v3n||0)+1,t=this.main?.turn?.innerText||'',sc=w&&await build(w,t,n=>this.blob(n),fig,this.nm,this.l3,k=>this.pic3(k)).catch(e=>{console.warn(e);why=String(e.message||e);return null});if(my!==this.v3n||!cfg.v3d)return;
-    if(!sc){off();if(tell)toast(why?'3D: '+why:'The 3D view appears once the game shows its map');return}
-    if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled)this.submit(d)},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:cfg.dev&&(o=>this.save3(o)),picture:k=>this.pick3(k)})}catch(e){toast(e.message);cfg.v3d=false;return}
-    for(const q of sc.sprites)if(q.slot)q.tap=()=>{if(this.req.find(r=>r.id===w.id&&r.mouse)){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x,y:q.slot.y})}};
-    sc.mini={...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q};sc.title=this.place()||sc.roomName.replace(/^\w/,c=>c.toUpperCase());this.v3w=[w,sc.rect];this.place3();this.v3.scene(sc)},tell?0:90)}
+    const off=()=>{this.v3?.destroy();this.v3=null;this.v3w=null;this.hud=null};if(!cfg.v3d||!$.isConnected||$.hidden)return off();
+    this.needNames();const w=[...this.w.values()].filter(w=>w.type===5&&w.frame.length>20).sort((a,b)=>b.frame.length-a.frame.length)[0];this.fg??=new Map();const fig=t=>{let c=this.fg.get(t);if(!c)this.fg.set(t,c=label(t,{fig:1}));return c};
+    // a full-screen menu or a mini-game that is played on the picture itself: let it through
+    const own=$.dataset.mode==='solo';if(own){if(this.v3)this.v3.el.hidden=true;return}
+    let why='';const my=this.v3n=(this.v3n||0)+1,N=n=>this.nm.get(n)?.n||'',pl=this.place(),last=this.v3?.sc||null;this.mem3??=new Map();this.noun3??=new Map();
+    const sc=w&&await build(w,this.roomText(),n=>this.blob(n),{names:this.nm,look:this.l3,pic:k=>this.pic3(k),fig,memory:this.mem3,nouns:this.noun3,last,moved:this.mv,place:pl,face:this.mv||this.v3?.face()}).catch(e=>{console.warn(e);why=String(e.message||e);return null});if(my!==this.v3n||!cfg.v3d)return;
+    if(!sc){if(!last)off();if(tell)toast(why?'3D: '+why:'The 3D view appears once the game shows its map');return}
+    if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled){this.hud?.close();this.submit(d)}},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:cfg.dev&&(o=>this.save3(o)),picture:k=>this.pick3(k)});this.hud=new Hud(this);this.v3.el.append(this.hud.el)}catch(e){toast(e.message);cfg.v3d=false;return}
+    const tags=[];for(const q of sc.sprites){if(q.far)continue;q.pick=q.slot&&(()=>{const r=this.req.find(r=>r.id===w.id&&r.mouse);if(r){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x|0,y:q.slot.y|0})}});q.tap=()=>this.hud?.open(q);if(q.person)tags.push({key:'t'+q.key,shape:'stand',tex:label(q.name),x:q.x,y:q.y,b:q.h+.015,h:.05,tap:q.tap,far:1,tagof:q})}sc.sprites.push(...tags);
+    sc.mini=sc.mini?{...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q}:last?.mini&&last.title===pl?last.mini:null;sc.title=pl||sc.roomName.replace(/^\w/,c=>c.toUpperCase());if(sc.rect)this.v3w=[w,sc.rect];this.v3.el.hidden=false;this.place3();this.v3.scene(sc);this.mv=null;this.hud.people(sc.sprites);this.hud.exits(sc.stairs);this.hud.movie(sc.held?w:null,sc.rect);this.hud.frame(w,N,sc.rect?.[0],sc.rect);this.hud.figure(w,N,sc.rect?.[0]).catch(e=>console.warn(e));this.talk3()},tell?0:90)}
+  // text about this room: the newest turns back to the last description
+  roomText(){const T=[...(this.main?.el.querySelectorAll('.turn')||[])].slice(-8);let o='';for(const t of T.reverse()){const x=t.innerText;o=x+'\n'+o;if(/You can (also )?see|To the \w+ you can see/i.test(x)&&this.place()&&x.includes(this.place()))break}return o}
+  // what the game is asking right now, shown inside the room
+  talk3(){const H=this.hud;if(!H||!this.v3||this.v3.el.hidden)return;if(!this.charW||this.menu_||this.keyq.length){H.talk(null);$.classList.remove('v3ask');return}
+    let t=(this.main?.turn?.innerText||'').replace(/^>?.*\n/,m=>/^>|^\w{1,12}\n$/.test(m)?'':m).replace(/\n?>\s*$/,'').trim();t=t.split('\n').filter(l=>!/^\s*[\[(]?\d[\]).:]+\s/.test(l)).join('\n');if(t.length>900)t='…'+t.slice(-900).replace(/^\S*\s/,'');H.talk({text:t,opts:this.opts_});$.classList.toggle('v3ask',cfg.v3big!==false)}
   // where the player is: the newest bold heading that is followed by a description
   place(){let T=[...(this.main?.el.querySelectorAll('.turn')||[])];const i=T.indexOf(this.pt);T=T.slice(Math.max(i>=0?i+1:0,T.length-4));for(const t of T.reverse())for(const l of[...t.querySelectorAll('.ln')].reverse()){const e=l.querySelector('.s3,.s4'),x=l.textContent.trim();if(e&&e.textContent.trim()===x&&/^[A-Z][^.!?:>]{2,40}$/.test(x)&&l.nextElementSibling?.textContent.trim().length>20)return this.pl=x}return this.pl||''}
   async pic3(k){if(this.c3.has(k))return this.c3.get(k);const b=this.p3.get(k);let c=null;if(b){const m=await createImageBitmap(b),q=Math.min(1,512/Math.max(m.width,m.height));c=h('canvas',{width:Math.max(1,m.width*q|0),height:Math.max(1,m.height*q|0)});c.getContext('2d').drawImage(m,0,0,c.width,c.height)}this.c3.set(k,c);return c}
@@ -118,7 +126,7 @@ class Player{
   submit(c){
     const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
     const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
-    if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
+    if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}this.mv={n:'n',e:'e',s:'s',w:'w',north:'n',east:'e',south:'s',west:'w'}[t.toLowerCase()]||null;this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
   }
   char(k){const w=this.charW;if(!w)return;this.charW=null;this.mark();this.busy(true);this.send({k:'char',id:w,key:k})}
   link(w,v){const r=this.req.find(r=>r.id===w&&r.link);if(!r)return;this.mark();this.busy(true);this.send({k:'link',id:w,v})}
@@ -132,7 +140,7 @@ class Player{
     }
     this.menu_=!!menu;m.hidden=!menu;M&&(M.el.style.visibility=menu?'hidden':'');
     if(menu){const top=m.scrollTop,root=menu.T.some(t=>/shortcut: Q/i.test(t));m.replaceChildren(...[...menu.T.map((t,i)=>{t=t.replace(/^\s*>\s*/,'').trim();const a=/^(.{3,60}?)\s*(\(.*\))$/.exec(t),v=!a&&/^(.{3,70}?):\s+(\S.{0,40})$/.exec(t),caps=t===t.toUpperCase()&&/[A-Z]{3}/.test(t);let l=a?a[1]:v?v[1]:t;if(caps)l=l[0]+l.slice(1).toLowerCase();return h('button',{class:i===menu.at?'on':'',onclick:()=>this.menuGo(i-menu.at)},h('span',{},l,a&&h('small',{},a[2].slice(1,-1))),v&&h('b',{},v[2]),caps&&I('r'))}),!root&&h('button',{class:'bk',onclick:()=>this.char('q')},I('back'),h('span',{},'Back'))].filter(Boolean));m.scrollTop=top}
-    o.hidden=!opts;if(opts)o.replaceChildren(...opts.map(([l,k],i)=>btn(l,()=>this.char(k),i?'':'p')));
+    this.opts_=opts;this.talk3();o.hidden=!opts;if(opts)o.replaceChildren(...opts.map(([l,k],i)=>btn(l,()=>this.char(k),i?'':'p')));
     this.tb.style.display=C&&cfg.toolPos!=='float'?'none':'';const keys=!!menu||$.dataset.mode==='solo';this.cont.classList.toggle('few',!keys);this.cont.style.display=opts||menu?'none':'';
   }
   menuGo(n){this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift())}
@@ -197,6 +205,7 @@ class Player{
     if((L||C&&!this.keyq.length)&&this.askKey(L,C))return;
     this.prompts();
     if(L&&matchMedia('(pointer:fine)').matches)this.inp.focus({preventScroll:true});
+    if(L&&this.hud?.want)this.hud.listed(this.main?.turn?.innerText||'');
     if(text)this.bottom();this.caption();if(this.v3?.sc)this.v3.hint.textContent=this.place()||this.v3.sc.title;
   }
   bottom(){const m=this.main;if(!m)return;const e=m.el,t=m.turn;requestAnimationFrame(()=>{if(t&&t.isConnected&&t.offsetHeight>e.clientHeight-20&&t.previousElementSibling)e.scrollTop=t.offsetTop-e.offsetTop-8;else e.scrollTop=e.scrollHeight})}

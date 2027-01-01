@@ -1,6 +1,6 @@
 // Add-on packs: extra places, characters and mini-games that open on top of any game.
 // A pack is plain JSON; nothing in it is executed, conditions and changes are tiny expressions.
-import {View3D,label,iconTex} from './view3d.js';import {h,I,ib,btn,toast,sheet,ask,pick,input} from './ui.js';import {isTQ} from './cmds.js';import {get,put,del,saveOut,cfg,saveCfg} from './store.js';
+import {View3D,label,iconTex} from './view3d.js';import {person,propFor,decor} from './fair3d.js';import {wall,floor} from './floor3d.js';import {h,I,ib,btn,toast,sheet,ask,pick,input} from './ui.js';import {isTQ} from './cmds.js';import {get,put,del,saveOut,cfg,saveCfg} from './store.js';
 const $=document.getElementById('play');
 const num=(v,t)=>/^-?\d+$/.test(t)?+t:(v[t]??0);
 export const test=(v,s)=>!s||s.split('&').every(p=>{const m=/^\s*(\w+)\s*(>=|<=|!=|=|>|<)\s*(-?\w+)\s*$/.exec(p);if(!m)return false;const a=num(v,m[1]),b=num(v,m[3]);return{'>=':a>=b,'<=':a<=b,'!=':a!==b,'=':a===b,'>':a>b,'<':a<b}[m[2]]});
@@ -41,12 +41,13 @@ export async function openPack(g,k,close){
   async function scene(){
     const id=st.room,r=k.rooms[id],ch=(r.c||[]).filter(c=>test(st.v,c.if)),used={},ways={};for(const c of ch)if(c.to&&c.to!==id&&!c.game&&/^[nesw]$/.test(c.dir||'')&&!used[c.dir]){used[c.dir]=c;ways[c.l]=1}
     for(const c of ch)if(c.to&&c.to!==id&&!c.game&&!ways[c.l]){const d=['n','e','w','s'].find(d=>!used[d]);if(d){used[d]=c;ways[c.l]=1}}
-    const mk=async(n,open)=>{const q=k.rooms[n]||r;return{floor:await img('floor-'+n),wallTex:await img('wall-'+n),open,wall:hex(q.wall),out:!!q.outdoor}};
+    const mk=async(n,open)=>{const q=k.rooms[n]||r;const t=(n+' '+q.t).toLowerCase(),sky=!!q.outdoor||/gate|midway|wheel|lake/.test(t),rg=/hall|seminar|class/.test(t)?'tile':/ghost|maze/.test(t)?'stone':sky?'grass':'board';return{floor:await img('floor-'+n)||floor(sky?'woods':rg==='tile'?'parquet library':'hotel'),wallTex:await img('wall-'+n)||wall(n,hex(q.wall),hex(q.wall)[0]&3,sky?'stripe':rg),open,wall:hex(q.wall),out:sky,rg:sky?'fair':rg}};
     const cells=new Map([['0,0',await mk(id,{n:!!used.n,e:!!used.e,s:!!used.s,w:!!used.w})]]),D={n:[0,-1,'s'],e:[1,0,'w'],s:[0,1,'n'],w:[-1,0,'e']},sprites=[];
     for(const d in used){const[x,y,b]=D[d];cells.set(x+','+y,await mk(used[d].to,{[b]:true}));sprites.push({x:x*.47,y:y*.47,b:.47,h:.13,tex:label(used[d].l),tap:()=>v3.move(d)})}
     const P=[[-.25,-.27],[.25,-.27],[.27,.1],[-.27,.1],[0,-.33],[.3,.3],[-.3,.3]];let i=0;
-    for(const w of r.who||[]){const[x,y]=P[i++%7],t=await img('npc-'+w.id);sprites.push({x,y,h:t?.52:.5,tex:t||label(w.n,{fig:1,col:w.col||'#c79bff'}),tap:()=>{const c=ch.find(c=>c.who===w.id);if(c)act(c);else toast(w.say||w.n)}})}
-    for(const c of ch)if(!ways[c.l]&&!c.who&&!c.exit&&i<7){const[x,y]=P[i++];sprites.push({x,y,h:.27,tex:await iconTex(c.icon||(c.game?'bolt':'star'),c.l),tap:()=>act(c)})}
+    for(const w of r.who||[]){const[x,y]=P[i++%7],t=await img('npc-'+w.id);sprites.push({x,y,h:t?.52:.5,tex:t||person(w.n)||label(w.n,{fig:1,col:w.col||'#c79bff'}),tap:()=>{const c=ch.find(c=>c.who===w.id);if(c)act(c);else toast(w.say||w.n)}})}
+    for(const c of ch)if(!ways[c.l]&&!c.who&&!c.exit&&i<7){const[x,y]=P[i++];const pr=propFor(c.l);sprites.push({x,y,h:pr?pr[1]:.27,tex:pr?pr[0]:await iconTex(c.icon||(c.game?'bolt':'star'),c.l),tap:()=>act(c)});if(pr)sprites.push({x,y,b:pr[1]+.01,h:.06,tex:label(c.l),far:1,tap:()=>act(c)})}
+    sprites.push(...decor(id,r.t));
     if(!v3){v3=new View3D({move:d=>{const c=used3[d];if(c)act(c);},close:()=>{cfg.v3d=false;saveCfg();draw()}})}used3=used;pic.replaceChildren(v3.el);v3.el.style.cssText='inset:0';v3.scene({key:id,cells,sprites,title:r.t})}
   let used3={};
   const picture=async()=>{const r=k.rooms[st.room],s=sheet(r.t,r.prompt&&h('p',{class:'mut'},'Prompt for your image generator:'),r.prompt&&h('div',{class:'log'},r.prompt),h('div',{class:'row'},r.prompt&&btn('Copy prompt',()=>navigator.clipboard.writeText(r.prompt).then(()=>toast('Copied'),()=>toast('Could not copy'))),btn('Choose picture',async()=>{const f=await pick('image/*');if(f){await put('meta',picKey(),f);s.close();draw()}},'p','img'),btn('Remove picture',async()=>{await del('meta',picKey());s.close();draw()})))};
