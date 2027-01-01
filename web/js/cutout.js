@@ -9,6 +9,10 @@ export function mask(d,W,H){
   const N=W*H,A=new Uint8Array(N);let clear=0;for(let i=0;i<N;i++){A[i]=d[i*4+3];if(d[i*4+3]<128)clear++}
   const trim=()=>{let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<N;i++)if(A[i]>60){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1>x0&&y1>y0?[x0,y0,x1+1,y1+1]:[0,0,W,H]};
   if(clear>N*.04)return{a:A,box:trim(),ok:true};
+  const dist0=(i,j)=>Math.abs(d[i*4]-d[j*4])+Math.abs(d[i*4+1]-d[j*4+1])+Math.abs(d[i*4+2]-d[j*4+2]);let x0=0,y0=0,x1=W,y1=H;
+  const line=(a,step,n)=>{let c=0;for(let k=0;k<n;k++)if(dist0(a,a+k*step)<30)c++;return c>n*.96};
+  for(let t=0;t<W*.12;t++){let m=0;if(line(y0*W+x0,1,x1-x0)){y0++;m=1}if(line((y1-1)*W+x0,1,x1-x0)){y1--;m=1}if(line(y0*W+x0,W,y1-y0)){x0++;m=1}if(line(y0*W+x1-1,W,y1-y0)){x1--;m=1}if(!m)break}
+  if(x0+y0+(W-x1)+(H-y1)>3&&(x1-x0)>W*.5&&(y1-y0)>H*.5){const w=x1-x0,h=y1-y0,s=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)s.set(d.subarray(((y+y0)*W+x0)*4,((y+y0)*W+x1)*4),y*w*4);const r=mask(s,w,h);if(r.ok){const a=new Uint8Array(N);for(let y=0;y<h;y++)a.set(r.a.subarray(y*w,(y+1)*w),(y+y0)*W+x0);return{a,box:[r.box[0]+x0,r.box[1]+y0,r.box[2]+x0,r.box[3]+y0],ok:true}}}
   const dist=(i,j)=>Math.abs(d[i*4]-d[j*4])+Math.abs(d[i*4+1]-d[j*4+1])+Math.abs(d[i*4+2]-d[j*4+2]);
   const E=[];for(let x=1;x<W-1;x++)E.push(W+x,(H-2)*W+x);for(let y=2;y<H-2;y++)E.push(y*W+1,y*W+W-2);
   const ref=E.filter((e,k)=>k%6===0),st=[...E];for(const i of E)A[i]=0;

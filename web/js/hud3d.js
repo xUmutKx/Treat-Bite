@@ -36,7 +36,7 @@ export class Hud{
   // ---- questions and "press a key" moments
   talk(d){ // d: {text, opts:[[label,key]], cont} or null
     if(!d){this.dlg.hidden=true;this.el.classList.remove('tk');return}this.close();const who=this.foes?.[0],yn=d.opts&&d.opts.length===2&&/^yes$/i.test(d.opts[0][0]),pic=who?.tex&&h('canvas',{class:'por'});if(pic){const t=who.tex,q=Math.min(t.width,t.height*.42);pic.width=pic.height=160;pic.getContext('2d').drawImage(t,(t.width-q)/2,0,q,q,0,0,160,160)}
-    const B=yn?d.opts.map(([l,k],i)=>h('button',{class:i?'no':'yes','aria-label':l,onclick:()=>this.p.char(k)},i?'✕':'✓',h('span',{},l))):(d.opts||[['Continue',' ']]).map(([l,k])=>h('button',{onclick:()=>this.p.char(k)},l));
+    const B=yn?d.opts.map(([l,k],i)=>h('button',{class:i?'no':'yes','aria-label':l,onclick:()=>this.p.char(k)},I(i?'x':'check'),h('span',{},l))):(d.opts||[['Continue',' ']]).map(([l,k])=>h('button',{onclick:()=>this.p.char(k)},l));
     const tx=h('div',{class:'tx'},...d.text.split(/\n+/).filter(Boolean).map(x=>h('p',{},x)));this.dlg.replaceChildren(h('div',{class:'dt'},pic,h('div',{style:'min-width:0;flex:1'},who&&h('b',{},who.name),tx)),h('div',{class:'db'+(yn?' yn':'')},...B));this.dlg.hidden=false;this.el.classList.add('tk');tx.scrollTop=yn||d.opts?tx.scrollHeight:0}
   // ---- inventory: the game's own list, as buttons
   bag(){if(!this.inv.hidden)return this.close();if(this.p.inp.disabled)return;this.menu.hidden=true;this.want=1;this.p.submit('i')}
