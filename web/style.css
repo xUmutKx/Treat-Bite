@@ -97,3 +97,5 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stage
 .v3.sm .vk{bottom:92px}
 /* 2.4.2: the little map no longer shows a bright patch on top of the room */
 .v3 .mm{background:#111;opacity:.8;border:1px solid #fff5;filter:saturate(.7) brightness(.8)}
+/* 2.4.3: quick Pee and Poop buttons */
+.vr{bottom:8px}
