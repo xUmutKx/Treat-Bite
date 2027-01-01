@@ -1,5 +1,5 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
-import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii,isTQ} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {slash,chips} from './slash.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=300;
 const lines=t=>t?[...t.querySelectorAll('.ln')].map(x=>x.textContent).join('\n'):'',pl_=p=>p.pl||'';
 const sign=(w,extra)=>{let h=w.frame.length;for(const o of w.frame)for(let i=1;i<o.length;i++)h=(h*31+(o[i]|0))|0;for(let i=0;i<extra.length;i++)h=(h*31+extra.charCodeAt(i))|0;return h||1};
@@ -41,6 +41,7 @@ class Player{
     this.opt=A('tools',h('div',{class:'opts',hidden:true}));this.mn=h('div',{class:'mn big',hidden:true});this.stage.append(this.mn);
     this.cap=h('button',{class:'cap',hidden:true,'aria-label':'Show text',onclick:()=>this.setMode('split')});
     this.rail=h('div',{class:'rail'},ib('save','Save and load',()=>this.saves()),ib('undo','Undo last command',()=>this.rewind()),ib('cmp','Direction pad',()=>this.togglePad()),ib('kbd','Keyboard',()=>this.toggleKb()),ib('cube','3D view',()=>this.toggle3()),ib('layout','Change layout',()=>this.cycle()),ib('unfull','Leave full screen',()=>this.full(false)));
+    slash(this.inp,this.bar,{tq:()=>isTQ(this.g),nouns:()=>[...new Set((this.v3?.sc?.sprites||[]).filter(s=>!s.far&&!s.deco&&!s.tagof&&(s.noun||s.name)).map(s=>s.noun||s.name))],send:c=>this.submit(c)});
     this.inp.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();this.histMove(-1)}else if(e.key==='ArrowDown'){e.preventDefault();this.histMove(1)}else if(e.key==='Tab'){e.preventDefault();this.complete()}});
     this.kd=e=>{if(this.charW&&!e.ctrlKey&&!e.metaKey&&!document.getElementById('sheets').childElementCount){const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'enter',Escape:'escape',Backspace:'backspace',Tab:'tab',PageUp:'pageup',PageDown:'pagedown',Home:'home',End:'end'}[e.key]||(e.key.length===1?e.key:null);if(m){e.preventDefault();this.char(m)}}};
     document.addEventListener('keydown',this.kd);
@@ -84,7 +85,7 @@ class Player{
     if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled){this.hud?.close();this.submit(d)}},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:false,models:()=>{cfg.models3=!cfg.models3;saveCfg();this.mem3=new Map();this.view3()},picture:k=>this.pick3(k)});this.hud=new Hud(this);this.v3.el.append(this.hud.el)}catch(e){toast(e.message);cfg.v3d=false;return}
     const said=[...(this.main?.el.children||[])].slice(-12).map(lines).join('\n'),at=re=>Math.max(-1,...[...said.matchAll(re)].map(x=>x.index));sc.low=at(/you crawl|on your hands and knees|you (kneel|get down)/gi)>at(/you (stand|get back up|get up|walk|run)\b/gi);
     const tags=[];for(const q of sc.sprites){if(q.far)continue;q.pick=q.slot&&(()=>{const r=this.req.find(r=>r.id===w.id&&r.mouse);if(r){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x|0,y:q.slot.y|0})}});q.tap=q.secret?()=>this.secret():()=>this.hud?.open(q);if(q.person)tags.push({key:'t'+q.key,shape:'stand',tex:label(q.name),x:q.x,y:q.y,b:q.h+.015,h:.05,tap:q.tap,far:1,tagof:q})}sc.sprites.push(...tags);
-    sc.mini=sc.mini?{...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q}:last?.mini&&last.title===pl?last.mini:null;sc.title=pl||sc.roomName.replace(/^\w/,c=>c.toUpperCase());if(sc.rect)this.v3w=[w,sc.rect];this.v3.el.hidden=false;this.place3();this.v3.scene(sc);this.mv=null;this.hud.people(sc.sprites);this.hud.exits(sc.stairs);this.hud.movie(sc.held?w:null,sc.rect);this.hud.frame(w,N,sc.rect?.[0],sc.rect);this.hud.figure(w,N,sc.rect?.[0]).catch(e=>console.warn(e));this.talk3()},tell?0:90)}
+    sc.mini=sc.mini?{...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q}:last?.mini&&last.title===pl?last.mini:null;sc.title=pl||sc.roomName.replace(/^\w/,c=>c.toUpperCase());if(sc.rect)this.v3w=[w,sc.rect];this.v3.el.hidden=false;this.place3();this.v3.scene(sc);this.mv=null;this.hud.people(sc.sprites);this.hud.status(this.stat?chips(this.stat):[]);this.hud.exits(sc.stairs);this.hud.movie(sc.held?w:null,sc.rect);this.hud.frame(w,N,sc.rect?.[0],sc.rect);this.hud.figure(w,N,sc.rect?.[0]).catch(e=>console.warn(e));this.talk3()},tell?0:90)}
   // text about this room: the newest turns back to the last description
   roomText(){const T=[...(this.main?.el.querySelectorAll('.turn')||[])].slice(-8);let o='';for(const t of T.reverse()){const x=lines(t);o=x+'\n'+o;if(/You can (also )?see|To the \w+ you can see/i.test(x)&&this.place()&&x.includes(this.place()))break}return o}
   // what the game is asking right now, shown inside the room
@@ -133,6 +134,7 @@ class Player{
   history(){const t=h('div',{class:'hist'});t.textContent=[...this.log,this.main?this.main.el.innerText:''].join('\n').slice(-400000)||tr('No text yet.');const s=sheet('Transcript',t);s.el.scrollTop=s.el.scrollHeight}
   // ---- input
   submit(c){
+    if(c===undefined&&this.inp.value.startsWith('/'))this.inp.value=this.inp.value.slice(1);
     const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
     const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
     if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}const hit=/^(slap|knee|kick)\b/i.exec(t);if(hit&&this.v3)this.hud?.strike(hit[1].toLowerCase());this.mv={n:'n',e:'e',s:'s',w:'w',north:'n',east:'e',south:'s',west:'w'}[t.toLowerCase()]||null;this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
@@ -263,6 +265,7 @@ class Player{
       for(const r of g){const d=h('div',{class:'fl'});let any=false;for(const o of r){const p=o.t.split(/\s{2,}/);p.forEach((t,i)=>{if(i||!d.lastChild||o.l)d.append(h('span',{class:'sg'}));if(t.trim()){any=true;d.lastChild?.append(this.span(w,t,o.s,o.l))}})}[...d.children].forEach(x=>x.textContent.trim()||x.remove());if(any)f.append(d)}
     }else g.forEach((r,i)=>{if(i)f.append('\n');for(const o of r)f.append(this.span(w,o.t,o.s,o.l))});
     w.el.replaceChildren(f);
+    if(w.flow&&!w.el.querySelector('[data-l]')){const t=[...w.el.children].map(d=>[...d.children].map(x=>x.textContent.trim()).join('   ')).join('   ');if(t.trim()){this.stat=t;w.el.replaceChildren(h('div',{class:'chips'},...chips(t)));this.hud?.status(chips(t))}}
   }
   tapGrid(w,e){if(!this.req.find(r=>r.id===w.id&&r.mouse))return;const r=w.el.getBoundingClientRect();this.mark();this.send({k:'mouse',id:w.id,x:Math.floor((e.clientX-r.left)/r.width*w.x.cols),y:Math.floor((e.clientY-r.top)/r.height*w.x.rows)})}
   tap(w,e){if(this.panned){this.panned=false;return}const r=w.cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*w.x.w),y=Math.floor((e.clientY-r.top)/r.height*w.x.h);
