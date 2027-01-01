@@ -14,9 +14,9 @@ export class Hud{
   close(){this.pn.hidden=true;this.menu.hidden=true;this.inv.hidden=true;this.sel=null}
   // ---- a close-up, a dream or a scene the game paints over its map is shown right here
   movie(w,r,held){const pick=()=>{if(!w||!r)return null;let b=null;for(const o of w.frame){if(o[0]!=='i')continue;const[,,x,y,W,H]=o;if(x+W/2<r[0]+4)continue;if(W<r[2]*.35||H<r[3]*.3)continue;if(!held&&W*H<r[2]*r[3]*.55)continue;if(!b||W*H>b[4]*b[5])b=o}return b};
-    const o=pick(),sig=o?o.slice(1).join():'';if(sig===this.mvs)return;this.mvs=sig;this.mv?.remove();this.mv=null;if(!o)return;const q=w.q||1,c=h('canvas',{width:o[4]*q|0,height:o[5]*q|0});
+    const o=pick(),sig=o?o.slice(1).join():'';if(sig===this.mvs)return;this.mvs=sig;this.mv?.remove();this.mv=null;this.el.classList.remove('pic');if(!o)return;const q=w.q||1,c=h('canvas',{width:o[4]*q|0,height:o[5]*q|0});
     try{c.getContext('2d').drawImage(w.cv,o[2]*q,o[3]*q,o[4]*q,o[5]*q,0,0,c.width,c.height)}catch{return}
-    this.mv=h('div',{class:'vm vsc'},c,ib('x','Close',()=>{this.mv?.remove();this.mv=null}));this.el.append(this.mv)}
+    this.mv=h('div',{class:'vm vsc'},c,ib('x','Close',()=>{this.mv?.remove();this.mv=null;this.el.classList.remove('pic')}));this.el.append(this.mv);this.el.classList.add('pic')}
   // the game's full-screen menus are played on top of the room, which stays open behind
   screen(w){if(!w){this.sm?.remove();this.sm=null;return}const q=w.q||1;if(!this.sm){const c=h('canvas',{onclick:e=>{const[w]=this.smw,r=this.p.req.find(r=>r.id===w.id&&r.mouse);if(!r)return;const b=c.getBoundingClientRect();this.p.mark();this.p.busy(true);this.p.send({k:'mouse',id:w.id,x:(e.clientX-b.left)/b.width*w.x.w|0,y:(e.clientY-b.top)/b.height*w.x.h|0})}});this.sm=h('div',{class:'vm vp'},c,ib('undo','Back',()=>this.p.rewind()));this.el.append(this.sm)}this.smw=[w];const c=this.sm.firstChild;c.width=w.x.w*q|0;c.height=w.x.h*q|0;const draw=()=>{try{c.getContext('2d').drawImage(w.cv,0,0,c.width,c.height)}catch{}};draw();setTimeout(draw,350)}
   status(L){this.sb||this.el.append(this.sb=h('div',{class:'vst'}));this.sb.replaceChildren(...L);this.el.parentNode?.classList.toggle('st',!!L.length)}

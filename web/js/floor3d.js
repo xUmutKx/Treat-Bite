@@ -1,7 +1,7 @@
 // Clean floors by kind of place. The game's map tiles have furniture painted on them, which would show everything twice.
 import {palette} from './models.js';
 const C=new Map();
-const K=[[/wood|forest|garden|jungle|clearing|grove|meadow|outdoor|beach|ocean/,'grass'],[/street|city|town|plaza|mall|market/,'city'],[/nursery|playroom|daycare/,'nursery'],[/facility|school|clinic|med bay|nurser|toilet|bath|lab\b|kitchen/,'tile'],[/hotel|lobby|penthouse|room \d|suite|reception|rear exit|elevator|casino|ballroom|security room/,'board'],[/mansion|library|study|attic/,'parquet'],[/dungeon|cell|cave|crypt|sewer/,'stone']];
+const K=[[/wood|forest|garden|jungle|clearing|grove|meadow|outdoor|beach|ocean|park|lake|pond|lawn|field|riverside|camp/,'grass'],[/street|city|town|plaza|mall|market|road|avenue|alley|lane\b|driveway|crossroad|junction|midway|fairground|bus stop/,'city'],[/nursery|playroom|daycare/,'nursery'],[/facility|school|clinic|med bay|nurser|toilet|bath|lab\b|kitchen/,'tile'],[/hotel|lobby|penthouse|room \d|suite|reception|rear exit|elevator|casino|ballroom|security room/,'board'],[/mansion|library|study|attic/,'parquet'],[/dungeon|cell|cave|crypt|sewer/,'stone']];
 export const region=n=>K.find(k=>k[0].test((n||'').toLowerCase()))?.[1];
 export const kind=n=>region(n)||'stone';
 export function floor(name,tile){
