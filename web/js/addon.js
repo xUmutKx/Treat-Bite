@@ -68,7 +68,36 @@ export async function openPack(g,k,close){
   $.append(el);draw();return el;
 }
 export async function manage(g,openIt){
-  const l=await packs(g);const s=sheet('Add-on packs',h('p',{class:'mut'},'Extra places with their own story, characters and mini-games. They open over the game and keep their own progress; the game file is not changed.'),...l.map((k,i)=>h('div',{class:'li tl'},h('button',{class:'tgo',onclick:()=>{s.close();openIt(k)}},I(k.icon||'star'),h('div',{},h('span',{},k.title),h('small',{},Object.keys(k.rooms).length+' places'+(k.words?' · type: '+k.words[0]:'')))),ib('pen','Edit pack',()=>{s.close();edit(g,l,i,openIt)}))),
+  const l=await packs(g);const s=sheet('Add-on packs',h('p',{class:'mut'},'Extra places with their own story, characters and mini-games. They open over the game and keep their own progress; the game file is not changed.'),...l.map((k,i)=>h('div',{class:'li tl'},h('button',{class:'tgo',onclick:()=>{s.close();openIt(k)}},I(k.icon||'star'),h('div',{},h('span',{},k.title),h('small',{},Object.keys(k.rooms).length+' places'+(k.words?' · type: '+k.words[0]:'')))),ib('pen','Edit pack',()=>{s.close();studio(g,l,i,openIt)}))),
     h('div',{class:'row'},btn('Prompt for an AI',async()=>{const t=await(await fetch('packs/ai-prompt.txt')).text(),a=h('textarea',{class:'in',style:'min-height:44vh;font:13px/1.5 monospace'});a.value=t;const q=sheet('Prompt for an AI',h('p',{class:'mut'},'Change the first lines to your idea, copy it into any AI, then import the zip, json or txt it gives you.'),a,h('div',{class:'row'},btn('Copy prompt',()=>navigator.clipboard.writeText(a.value).then(()=>toast('Copied'),()=>{a.select();document.execCommand('copy');toast('Copied')}),'p'),btn('Save as file',()=>saveOut('pack prompt.txt',[new TextEncoder().encode(a.value)]),'','dl')))},'p','scroll'),btn('Import pack',async()=>{const f=await pick('');if(!f)return;try{const r=await readPack(f),at=l.findIndex(x=>x.title===r.pack.title);if(at>=0)l[at]=r.pack;else l.push(r.pack);await savePacks(g,l);for(const[id,b]of r.imgs)await put('meta','pkimg:'+g.id+':'+r.pack.title+':'+id,b);toast(r.pack.title+': '+Object.keys(r.pack.rooms).length+' places, '+r.imgs.length+' pictures');s.close();manage(g,openIt)}catch(e){toast(e.message)}},'','ul'),btn('New pack',async()=>{const n=await input('Pack name','');if(!n)return;l.push({title:n,words:[n.toLowerCase()],start:'entrance',vars:{coins:3},show:{coins:'Coins'},rooms:{entrance:{t:'Entrance',d:'Describe the place here.',prompt:'',c:[{l:'Play a game',game:'timing',win:'coins+=2',won:'You win two coins.',lost:'Missed.'},{l:'Go back',exit:1}]}}});await savePacks(g,l);s.close();edit(g,l,l.length-1,openIt)},'','plus')));
 }
+// Edit a pack by hand: its places, their text and their buttons, without touching JSON.
+function studio(g,l,i,openIt){
+  const k=JSON.parse(JSON.stringify(l[i]));
+  const save=async()=>{try{l[i]=check(JSON.parse(JSON.stringify(k)));await savePacks(g,l);toast('Saved');return true}catch(e){toast(e.message);return false}};
+  const F=(lab,v,o={})=>{const e=o.area?h('textarea',{class:'in',style:'min-height:'+(o.h||18)+'vh'}):h('input',{class:'in',autocomplete:'off'});e.value=v??'';if(o.ph)e.placeholder=o.ph;return[h('div',{class:'set',style:'display:block'},h('div',{},lab,o.d?h('small',{},o.d):null),e),e]};
+  let list;
+  const room=id=>{const r=k.rooms[id];r.c=r.c||[];
+    const[tw,ti]=F('Title',r.t),[dw,di]=F('Text',r.d,{area:1,h:20}),[pw,pi]=F('Image prompt',r.prompt,{area:1,h:9,d:'For your image generator'});
+    const CL=h('div',{class:'pgl'});
+    const line=(c,j)=>{const[lw,li]=F('Button',c.l),[yw,yi]=F('Says',c.say,{area:1,h:8}),[iw,ii]=F('Only if',c.if,{ph:'tickets>0'}),[sw,si]=F('Changes',c.set,{ph:'tickets-=1,prizes+=1'});
+      const to=h('select',{class:'in'},h('option',{value:''},'— stays here —'),...Object.keys(k.rooms).map(x=>h('option',{value:x,selected:c.to===x},k.rooms[x].t||x)));
+      c._read=()=>{c.l=li.value.trim();c.say=yi.value.trim()||undefined;c.if=ii.value.trim()||undefined;c.set=si.value.trim()||undefined;c.to=to.value||undefined};
+      return h('div',{class:'pgc',style:'padding:10px 12px'},h('div',{class:'pgt',style:'padding:0 0 6px'},h('b',{},'Button '+(j+1)),ib('x','Remove',()=>{r.c.splice(r.c.indexOf(c),1);draw()})),lw,h('div',{class:'set',style:'display:block'},h('div',{},'Goes to'),to),yw,iw,sw)};
+    const draw=()=>CL.replaceChildren(...r.c.map(line));draw();
+    const read=()=>{r.t=ti.value.trim();r.d=di.value;r.prompt=pi.value.trim()||undefined;for(const c of r.c){c._read&&c._read();delete c._read}};
+    const s=sheet('Place: '+(r.t||id),tw,dw,pw,h('h2',{},'Buttons'),CL,h('div',{class:'row'},
+      btn('Add button',()=>{read();r.c.push({l:'New button',to:id});draw()}),
+      btn('Delete place',async()=>{if(await ask('Delete place',r.t||id,'Delete',1)){delete k.rooms[id];if(await save()){s.close();list()}}},'bad'),
+      btn('Done',async()=>{read();if(await save()){s.close();list()}},'p')))};
+  list=()=>{const[tw,ti]=F('Pack name',k.title);
+    const st=h('select',{class:'in'},...Object.keys(k.rooms).map(x=>h('option',{value:x,selected:k.start===x},k.rooms[x].t||x)));
+    const grab=()=>{k.title=ti.value.trim()||k.title;k.start=st.value||k.start};
+    const s=sheet('Edit '+(k.title||'pack'),tw,h('div',{class:'set',style:'display:block'},h('div',{},'Opens at'),st),
+      ...Object.entries(k.rooms).map(([id,r])=>h('button',{class:'li',onclick:()=>{grab();s.close();room(id)}},I(k.icon||'flag'),h('div',{},r.t||id,h('small',{},(r.c||[]).length+' buttons')))),
+      h('div',{class:'row'},
+        btn('Add place',()=>{grab();const id='r'+Date.now().toString(36);k.rooms[id]={t:'New place',d:'',c:[]};s.close();room(id)}),
+        btn('Raw JSON',()=>{grab();s.close();edit(g,l,i,openIt)}),
+        btn('Save',async()=>{grab();if(await save()){s.close();openIt(l[i])}},'p')))};
+  list()}
 function edit(g,l,i,openIt){const t=h('textarea',{class:'in',style:'min-height:46vh;font:13px/1.5 monospace',spellcheck:'false'});t.value=JSON.stringify(l[i],null,1);const s=sheet('Edit pack',h('p',{class:'mut'},'rooms: t title, d text, prompt for your image generator, c choices. Choices: l label, to room, if / need condition, set change, say answer, game timing / memory / cups / sequence / wheel with win, lose, won, lost.'),t,h('div',{class:'row'},btn('Save',async()=>{try{l[i]=check(JSON.parse(t.value));await savePacks(g,l);s.close();openIt(l[i])}catch(e){toast(e.message)}},'p'),btn('Export',async()=>{const{zip}=await import('./zip.js'),k=l[i],fs=[['pack.json',new TextEncoder().encode(t.value)]];for(const r of new Set(imgNames(k))){const b=await get('meta','pkimg:'+g.id+':'+k.title+':'+r);if(b)fs.push(['images/'+r+(b.type==='image/jpeg'?'.jpg':b.type==='image/webp'?'.webp':'.png'),new Uint8Array(await b.arrayBuffer())])}saveOut(k.title.replace(/[^\w .-]/g,'')+'.zip',[await zip(fs)])},'','dl'),btn('Delete',async()=>{if(await ask('Delete pack',l[i].title+'?','Delete',true)){l.splice(i,1);await savePacks(g,l);s.close()}},'bad','del')))}
