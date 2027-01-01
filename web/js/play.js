@@ -41,7 +41,7 @@ class Player{
     this.opt=A('tools',h('div',{class:'opts',hidden:true}));this.mn=h('div',{class:'mn big',hidden:true});this.stage.append(this.mn);
     this.cap=h('button',{class:'cap',hidden:true,'aria-label':'Show text',onclick:()=>this.setMode('split')});
     this.rail=h('div',{class:'rail'},ib('save','Save and load',()=>this.saves()),ib('undo','Undo last command',()=>this.rewind()),ib('cmp','Direction pad',()=>this.togglePad()),ib('kbd','Keyboard',()=>this.toggleKb()),ib('cube','3D view',()=>this.toggle3()),ib('layout','Change layout',()=>this.cycle()),ib('unfull','Leave full screen',()=>this.full(false)));
-    slash(this.inp,this.bar,{tq:()=>isTQ(this.g),nouns:()=>[...new Set((this.v3?.sc?.sprites||[]).filter(s=>!s.far&&!s.deco&&!s.tagof&&(s.noun||s.name)).map(s=>s.noun||s.name))],send:c=>this.submit(c)});
+    slash(this.inp,this.bar,{tq:()=>isTQ(this.g),nouns:()=>[...new Set((this.v3?.sc?.sprites||[]).filter(s=>!s.far&&!s.deco&&!s.tagof&&(s.noun||s.name)).map(s=>s.noun||s.name))],send:c=>this.submit(c),key:()=>this.useKey()});
     this.inp.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();this.histMove(-1)}else if(e.key==='ArrowDown'){e.preventDefault();this.histMove(1)}else if(e.key==='Tab'){e.preventDefault();this.complete()}});
     this.kd=e=>{if(this.charW&&!e.ctrlKey&&!e.metaKey&&!document.getElementById('sheets').childElementCount){const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'enter',Escape:'escape',Backspace:'backspace',Tab:'tab',PageUp:'pageup',PageDown:'pagedown',Home:'home',End:'end'}[e.key]||(e.key.length===1?e.key:null);if(m){e.preventDefault();this.char(m)}}};
     document.addEventListener('keydown',this.kd);
@@ -115,7 +115,7 @@ class Player{
     drag(this.pad,this.pad.firstChild,'padPos',[3,40])}
   togglePad(){this.pad.hidden=!this.pad.hidden;this.placeFloat()}
   placeFloat(){this.pad._place?.();this.tb._place?.()}
-  drawTools(lazy){const key=JSON.stringify([cfg.toolPos,cfg.toolLbl,cfg.toolSize]);if(lazy&&key===this.tk)return;this.tk=key;const t=this.tb,fl=cfg.toolPos==='float';t.className='tools'+(fl?' fl':'')+(cfg.toolLbl?' lbl':'')+' '+(cfg.toolSize||'m');t.hidden=!this.tools.length||cfg.toolPos==='off';
+  drawTools(lazy){if(!cfg.noRow){cfg.noRow=1;cfg.toolPos='off';saveCfg()}const key=JSON.stringify([cfg.toolPos,cfg.toolLbl,cfg.toolSize]);if(lazy&&key===this.tk)return;this.tk=key;const t=this.tb,fl=cfg.toolPos==='float';t.className='tools'+(fl?' fl':'')+(cfg.toolLbl?' lbl':'')+' '+(cfg.toolSize||'m');t.hidden=!this.tools.length||cfg.toolPos==='off';
     const mk=(b,i)=>{let lp;const e=h('button',{'aria-label':b.l,title:b.d||b.l,onclick:()=>{if(!e._lp)this.quick(b.c);e._lp=0}},toolIcon(b,n=>this.url(n)),h('span',{},b.l));e.addEventListener('pointerdown',()=>{e._lp=0;lp=setTimeout(()=>{e._lp=1;this.editTools(i)},550)});for(const x of['pointerup','pointerleave','pointercancel','pointermove'])e.addEventListener(x,ev=>{if(x!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(lp)});e.oncontextmenu=ev=>ev.preventDefault();return e};
     const row=h('div',{class:'tr'},...this.tools.map(mk));t.replaceChildren(...(fl?[h('div',{class:'hd'}),row]:[row]));t.style.left=t.style.top='';t._place=null;if(fl)drag(t,t.firstChild,'toolXY',[2,60])}
   editTools(i){editTools(this.g,this.tools,i,n=>this.url(n),t=>{this.tools=t;this.drawTools()})}
@@ -134,6 +134,7 @@ class Player{
   history(){const t=h('div',{class:'hist'});t.textContent=[...this.log,this.main?this.main.el.innerText:''].join('\n').slice(-400000)||tr('No text yet.');const s=sheet('Transcript',t);s.el.scrollTop=s.el.scrollHeight}
   // ---- input
   submit(c){
+    if(c===undefined&&this.inp.value.trim()==='/key'){this.inp.value='';return this.useKey()}
     if(c===undefined&&this.inp.value.startsWith('/'))this.inp.value=this.inp.value.slice(1);
     const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
     const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
