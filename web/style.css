@@ -108,9 +108,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stage
 
 .bar{position:relative}.pal{position:absolute;left:8px;right:8px;bottom:100%;max-height:38vh;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-radius:16px;background:#000d;border:1px solid #fff4;z-index:20;backdrop-filter:blur(6px)}.pal[hidden]{display:none}.pal button{display:flex;flex-direction:column;align-items:flex-start;min-height:42px;padding:5px 12px;border-radius:12px;border:1px solid #fff3;background:#fff1;color:#fff;font-size:14px}.pal small{font-size:11px;color:#bbb}
 .chips{display:flex;flex-wrap:wrap;gap:4px;padding:3px 0;font:13px/1.3 system-ui,sans-serif}.chips span,.vst span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:12px;background:#8883;white-space:nowrap}.chips i,.vst i{font-style:normal}.chips em,.vst em{font-style:normal;font-size:10px;opacity:.7}
-.vst{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 6px;background:#0008;color:#fff;font-size:12px;scrollbar-width:none;z-index:3}.vst:empty{display:none}.v3.sm .vst{display:none}
-.v3.st .vh{top:36px}.v3.st .mm{top:62px}.v3.st .doll,.v3.st .vs{top:36px}
+.vst{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:3px;padding:4px 6px;background:#0007;color:#fff;z-index:3;pointer-events:none}.vst:empty{display:none}.v3.sm .vst{display:none}
+.v3.st .vh{top:58px}.v3.st .mm{top:84px}.v3.st .doll,.v3.st .vs{top:58px}
 #play:has(.v3:not(.sm):not([hidden])) .grids{display:none}
 .pal{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:50px;align-content:start}.pal[hidden]{display:none}.pal button{height:50px;min-width:0;justify-content:center;overflow:hidden}.pal b,.pal small{display:block;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .vg{display:flex;flex-direction:column;max-height:calc(100% - 20px)}.vg .gg{min-height:0;overflow-y:auto;padding-bottom:6px}
+
+.chips{flex-direction:column;flex-wrap:nowrap}.cr{display:flex;gap:4px;min-width:0;font:12px/1.35 system-ui,sans-serif}.cr span,.vst .cr span{flex:0 1 auto;min-width:0;max-width:100%;padding:2px 7px;gap:3px;pointer-events:auto}.cr b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr i,.cr em{flex:none}
+.db.mn.nu{grid-template-columns:repeat(3,1fr)}.db.mn.nu button{justify-content:center;text-align:center}.db.mn.nu button:last-child{grid-column:1/-1}

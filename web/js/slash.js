@@ -1,5 +1,5 @@
 // "/" suggestions over the command box, and the status lines as small icon chips.
-import {h} from './ui.js';
+import {h,toast} from './ui.js';
 // [command, what it does]; a trailing space means it needs a target
 // the game's debug commands (Debug Mode), from its wiki
 const TQ=[['debug','Debug mode on or off'],['dirtycheater','Cheats, no debug text'],['gonear ','Go to a thing or person'],['showme ','Details of something'],['purloin ','Get any item'],['item','Random chest item'],['set ','Change a stat'],['heal','Full health and rest'],['lumos','Show the whole map'],['domeupstairs','Go to the next stairs'],['one more time','Reset all timers'],['weaken','Weaken a monster'],['befriend ','Make friendly'],['anger ','Make angry'],['bore ','Lose interest'],['refresh ','Reset an object'],['disintegrate ','Destroy it'],['bless ','Bless clothing'],['curse ','Curse clothing'],['imbue ','Add magic'],['dispel ','Remove magic'],['trigger','Set off a trap'],['epilogue','End and pick an ending'],['hastur','Summon the MindFlayer'],['final battle','Start the last fight'],['bad teleport','Random bad event'],['update donators file','Refresh an older save'],['update donators password','Enter a new password']];
@@ -18,4 +18,7 @@ export function slash(inp,bar,{tq,nouns,send,key}){
   const t=setInterval(()=>{if(!inp.isConnected)return clearInterval(t);show()},250);
 }
 const IC={str:'💪',dex:'🤸',int:'🧠',slap:'✋',knee:'🦵',kick:'🦶',magic:'🔮',appearance:'👗',cash:'💰',money:'💰',score:'⭐',turns:'⏱',time:'⏱'};
-export function chips(text){return text.split(/\s{2,}|(?=\b[A-Z]{3,}(?: [A-Z]+)*:)/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^([A-Z][A-Z ]*):\s*(.*)$/.exec(x);if(!m)return h('span',{},x);const k=m[1].toLowerCase(),i=IC[k]||(/wand|weapon|sword|whip/.test(k)?'🪄':'');return h('span',{title:m[1],'aria-label':m[1]+' '+m[2]},i?h('i',{},i):h('em',{},m[1]),m[2])})}
+// two fixed rows: the numbers first, who you are and how you look below; a tap shows a shortened text in full
+export function chips(text){const top=[],low=[];for(const x of text.split(/\s{2,}|(?=\b[A-Z]{3,}(?: [A-Z]+)*:)/).map(x=>x.trim()).filter(Boolean)){const m=/^([A-Z][A-Z ]*):\s*(.*)$/.exec(x),k=m?m[1].toLowerCase():'',i=IC[k]||(/wand|weapon|sword|whip/.test(k)?'🪄':''),v=m?m[2]:x,look=!m||k==='appearance'||v.length>22;
+    (look?low:top).push(h('span',{title:x,'aria-label':x,onclick:()=>toast(x)},m&&(i?h('i',{},i):h('em',{},m[1])),h('b',{},v.replace(/\s*\(caused by [^)]*\)?$/,''))))}
+  return[top,low].filter(l=>l.length).map(l=>h('div',{class:'cr'},...l))}

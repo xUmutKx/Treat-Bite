@@ -1,7 +1,7 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
 import {cfg,saveCfg,source,entries,put,del,get,TB,all} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii,isTQ} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {slash,chips} from './slash.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=300;
-const lines=t=>t?[...t.querySelectorAll('.ln')].map(x=>x.textContent).join('\n'):'',pl_=p=>p.pl||'';
+const NUMS=['1','5','10','20','50','100'];const lines=t=>t?[...t.querySelectorAll('.ln')].map(x=>x.textContent).join('\n'):'',pl_=p=>p.pl||'';
 const sign=(w,extra)=>{let h=w.frame.length;for(const o of w.frame)for(let i=1;i<o.length;i++)h=(h*31+(o[i]|0))|0;for(let i=0;i<extra.length;i++)h=(h*31+extra.charCodeAt(i))|0;return h||1};
 export let cur=null;
 export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;cur.fresh=!!o.fresh;cur.slot=o.slot??-1;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
@@ -95,8 +95,8 @@ class Player{
   // what the game is asking right now, shown inside the room
   talk3(){const H=this.hud;if(!H||!this.v3||this.v3.el.hidden)return;if(this.keyq.length){H.talk(null);$.classList.remove('v3ask');return}
     if(this.menu_){H.talk({text:'',menu:[...this.mn.children].map(b=>[b.textContent,()=>b.click()])});$.classList.add('v3ask');return}
-    if(!this.charW){const tail=(this.main?.turn?.innerText||'').replace(/^>.*\n/,'').slice(-220);
-      if(!this.inp.disabled&&/(how many|how long|number of)[^\n]{0,60}(turns?|rounds?|times|minutes)|(type|enter|choose) a number/i.test(tail)){H.talk({text:tail.replace(/\n?>\s*$/,'').trim(),menu:['1','5','10','20','50'].map(n=>[n,()=>this.submit(n)])});$.classList.add('v3ask')}else{H.talk(null);$.classList.remove('v3ask')}return}
+    if(!this.charW){const q=this.amount();
+      if(q){H.talk({text:q,menu:[...NUMS.map(n=>[n,()=>this.submit(n)]),['Cancel',()=>this.submit('0')]],num:1});$.classList.add('v3ask')}else{H.talk(null);$.classList.remove('v3ask')}return}
     let t=(this.main?.turn?.innerText||'').replace(/^>?.*\n/,m=>/^>|^\w{1,12}\n$/.test(m)?'':m).replace(/\n?>\s*$/,'').trim();t=t.split('\n').filter(l=>!/^\s*[\[(]?\d[\]).:]+\s/.test(l)).join('\n');if(t.length>900)t='…'+t.slice(-900).replace(/^\S*\s/,'');H.talk({text:t,opts:this.opts_});$.classList.toggle('v3ask',cfg.v3big!==false)}
   // where the player is: the newest bold heading that is followed by a description
   place(){let T=[...(this.main?.el.querySelectorAll('.turn')||[])];const i=T.indexOf(this.pt);T=T.slice(Math.max(i>=0?i+1:0,T.length-4));for(const t of T.reverse())for(const l of[...t.querySelectorAll('.ln')].reverse()){const e=l.querySelector('.s3,.s4'),x=l.textContent.trim();if(e&&e.textContent.trim()===x&&/^[A-Z][^.!?:>]{2,40}$/.test(x)&&l.nextElementSibling?.textContent.trim().length>20)return this.pl=x}return this.pl||''}
@@ -148,16 +148,19 @@ class Player{
   char(k){const w=this.charW;if(!w)return;this.charW=null;this.mark();this.busy(true);this.send({k:'char',id:w,key:k})}
   link(w,v){const r=this.req.find(r=>r.id===w&&r.link);if(!r)return;this.mark();this.busy(true);this.send({k:'link',id:w,v})}
   // text menus and questions become real buttons instead of "press N, P, Q"
+  // the game wants an amount (turns to wait, a value): the question itself, or null
+  amount(){if(this.charW||this.inp.disabled)return null;const L=lines(this.main?.turn).split('\n').map(x=>x.trim()).filter(x=>x&&x!=='>'),t=(L.at(-1)||'').replace(/\s*>$/,'');if(/^>/.test(t)||/digit|password|key\b/i.test(t))return null;
+    return/(how many|how long)\b[^.!]*\?$|\b(type|enter|choose|pick)\b[^.!]{0,40}\b(number|amount|value)\b[^.!]*[:?]?$/i.test(t)?t:null}
   prompts(){
     const C=this.charW,M=this.main,m=this.mn,o=this.opt;let menu=null,opts=null;
-    if(C&&M&&$.dataset.mode!=='solo'&&!this.keyq.length){
+    if(C&&M&&!this.keyq.length){
       const L=[...M.el.children].slice(-3).flatMap(t=>[...t.querySelectorAll('.ln')]).filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),T=L.map(x=>x.textContent),tail=T.slice(-6).join('\n');
-      if(at>=0&&L.length>2&&L.length<60&&T.every(t=>t.length<230)&&T.filter((t,i)=>i!==at&&/^\s{2,}\S/.test(t)).length>=(T.length-1)*.6)menu={T,at};
+      if($.dataset.mode!=='solo'&&at>=0&&L.length>2&&L.length<60&&T.every(t=>t.length<230)&&T.filter((t,i)=>i!==at&&/^\s{2,}\S/.test(t)).length>=(T.length-1)*.6)menu={T,at};
       else{const nums=T.slice(-14).map(t=>/^\s*[\[(]?(\d)[\]).:]+\s*(.{2,})$/.exec(t)).filter(Boolean);if(nums.length>1)opts=nums.map(x=>[x[2],x[1]]);else if(/\by(es)?\s*(\/|or|,)\s*n(o)?\b/i.test(tail.slice(-170)))opts=[['Yes','y'],['No','n']]}
     }
     this.menu_=!!menu;m.hidden=!menu;M&&(M.el.style.visibility=menu?'hidden':'');
     if(menu){const top=m.scrollTop,root=menu.T.some(t=>/shortcut: Q/i.test(t));m.replaceChildren(...[...menu.T.map((t,i)=>{t=t.replace(/^\s*>\s*/,'').trim();const a=/^(.{3,60}?)\s*(\(.*\))$/.exec(t),v=!a&&/^(.{3,70}?):\s+(\S.{0,40})$/.exec(t),caps=t===t.toUpperCase()&&/[A-Z]{3}/.test(t);let l=a?a[1]:v?v[1]:t;if(caps)l=l[0]+l.slice(1).toLowerCase();return h('button',{class:i===menu.at?'on':'',onclick:()=>this.menuGo(i-menu.at)},h('span',{},l,a&&h('small',{},a[2].slice(1,-1))),v&&h('b',{},v[2]),caps&&I('r'))}),!root&&h('button',{class:'bk',onclick:()=>this.char('q')},I('back'),h('span',{},'Back'))].filter(Boolean));m.scrollTop=top}
-    this.opts_=opts;this.talk3();o.hidden=!opts;if(opts)o.replaceChildren(...opts.map(([l,k],i)=>btn(l,()=>this.char(k),i?'':'p')));
+    const am=this.amount();this.opts_=opts;this.talk3();o.hidden=!opts&&!am;if(opts)o.replaceChildren(...opts.map(([l,k],i)=>btn(l,()=>this.char(k),i?'':'p')),btn('Cancel',()=>this.rewind(),'','undo'));else if(am)o.replaceChildren(...NUMS.map(n=>btn(n,()=>this.submit(n))),btn('Cancel',()=>this.submit('0'),'','x'));
     this.tb.style.display=C&&cfg.toolPos!=='float'?'none':'';const keys=!!menu||$.dataset.mode==='solo';this.cont.classList.toggle('few',!keys);this.cont.style.display=opts||menu?'none':'';
   }
   menuGo(n){this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift())}
