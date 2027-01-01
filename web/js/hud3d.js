@@ -4,8 +4,8 @@ const BOX=/chest|trunk|wardrobe|box|crate|safe|drawer|locker|cabinet|sack|barrel
 export function actions(s){const n=(s.noun||s.name||'').toLowerCase(),a=[];
   if(s.person)a.push(['talk','Talk','talk to '+n],['hand','Slap','slap '+n,'slap'],['knee','Knee','knee '+n,'knee'],['kick','Kick','kick '+n,'kick']);
   else if(s.stairs)a.push(s.stairs==='up'?['ul','Go up','up']:['dl','Go down','down']);
-  else{if(BOX.test(n)){if(s.state!=='open')a.push(['door','Open','open '+n]);if(s.state!=='closed')a.push(['grab','Take everything','take all'],['x','Close','close '+n])}
-    if(REST.test(n))a.push(['bed','Rest','rest on '+n]);if(SIT.test(n))a.push(['stand','Sit','sit on '+n]);if(DRINK.test(n))a.push(['cup','Drink','drink from '+n]);if(GO.test(n))a.push(['door','Go in','enter '+n]);if(s.item)a.push(['grab','Take','take '+n],['shirt','Wear','wear '+n])}
+  else{if(BOX.test(n)){if(s.state!=='open')a.push(['door','Open','open '+n]);if(s.state!=='closed')a.push(['x','Close','close '+n])}
+    if(REST.test(n))a.push(['bed','Rest','rest on '+n]);if(SIT.test(n))a.push(['stand','Sit','sit on '+n]);if(DRINK.test(n))a.push(['cup','Drink','drink from '+n]);if(GO.test(n))a.push(['door','Go in','enter '+n]);if(s.item||!(BOX.test(n)||REST.test(n)||SIT.test(n)||GO.test(n)||DRINK.test(n)||/statue|throne|machine|station|table|desk|altar|pedestal|painting|poster|sign/.test(n)))a.push(['grab','Take','take '+n],['shirt','Wear','wear '+n],['hand','Use','use '+n])}
   if(s.water){a.length=0;a.push(['cup','Drink','drink from '+n],['sink','Wash','bathe in '+n]);for(const x of this?.have||[])if(/bottle|bucket|pail|\bcan\b|cup|glass|flask|jug/.test(x))a.push(['drop','Fill '+x,'fill '+x])}
   a.push(['eye','Look at','examine '+n]);return a}
 export class Hud{
@@ -14,6 +14,8 @@ export class Hud{
   close(){this.pn.hidden=true;this.menu.hidden=true;this.inv.hidden=true;this.sel=null}
   // ---- a close-up, a dream or a scene the game paints over its map is shown right here
   movie(w,r){const ok=w&&r&&w.frame.some(o=>o[0]==='i'&&o[4]>=r[2]*.6&&o[5]>=r[3]*.6&&o[2]<r[0]+r[2]/2&&o[2]+o[4]>r[0]+r[2]/2),sig=ok?w.frame.filter(o=>o[0]==='i'&&o[4]>=r[2]*.6).map(o=>o[1]).join():'';if(sig===this.mvs)return;this.mvs=sig;this.mv?.remove();this.mv=null;if(!ok)return;const q=w.q||1,c=h('canvas',{width:r[2]*q|0,height:r[3]*q|0});try{c.getContext('2d').drawImage(w.cv,r[0]*q,r[1]*q,r[2]*q,r[3]*q,0,0,c.width,c.height)}catch{return}this.mv=h('div',{class:'vm'},c,ib('x','Close',()=>this.mv.remove()));this.el.append(this.mv)}
+  // the game's full-screen menus are played on top of the room, which stays open behind
+  screen(w){if(!w){this.sm?.remove();this.sm=null;return}const q=w.q||1;if(!this.sm){const c=h('canvas',{onclick:e=>{const[w]=this.smw,r=this.p.req.find(r=>r.id===w.id&&r.mouse);if(!r)return;const b=c.getBoundingClientRect();this.p.mark();this.p.busy(true);this.p.send({k:'mouse',id:w.id,x:(e.clientX-b.left)/b.width*w.x.w|0,y:(e.clientY-b.top)/b.height*w.x.h|0})}});this.sm=h('div',{class:'vm vp'},c,ib('undo','Back',()=>this.p.rewind()));this.el.append(this.sm)}this.smw=[w];const c=this.sm.firstChild;c.width=w.x.w*q|0;c.height=w.x.h*q|0;const draw=()=>{try{c.getContext('2d').drawImage(w.cv,0,0,c.width,c.height)}catch{}};draw();setTimeout(draw,350)}
   // ---- stairs get their own big buttons
   exits(L){this.sw.replaceChildren(...(L||[]).map(w=>h('button',{onclick:()=>this.cmd(w)},I(w==='up'?'ul':'dl'),h('span',{},w==='up'?'Go up':'Go down'))))}
   // ---- every square button and item box the game itself draws, usable from inside the room
@@ -36,8 +38,8 @@ export class Hud{
   // ---- questions and "press a key" moments
   talk(d){ // d: {text, opts:[[label,key]], cont} or null
     if(!d){this.dlg.hidden=true;this.el.classList.remove('tk');return}this.close();const who=this.foes?.[0],yn=d.opts&&d.opts.length===2&&/^yes$/i.test(d.opts[0][0]),pic=who?.tex&&h('canvas',{class:'por'});if(pic){const t=who.tex,q=Math.min(t.width,t.height*.42);pic.width=pic.height=160;pic.getContext('2d').drawImage(t,(t.width-q)/2,0,q,q,0,0,160,160)}
-    const B=yn?d.opts.map(([l,k],i)=>h('button',{class:i?'no':'yes','aria-label':l,onclick:()=>this.p.char(k)},I(i?'x':'check'),h('span',{},l))):(d.opts||[['Continue',' ']]).map(([l,k])=>h('button',{onclick:()=>this.p.char(k)},l));
-    const tx=h('div',{class:'tx'},...d.text.split(/\n+/).filter(Boolean).map(x=>h('p',{},x)));this.dlg.replaceChildren(h('div',{class:'dt'},pic,h('div',{style:'min-width:0;flex:1'},who&&h('b',{},who.name),tx)),h('div',{class:'db'+(yn?' yn':'')},...B));this.dlg.hidden=false;this.el.classList.add('tk');tx.scrollTop=yn||d.opts?tx.scrollHeight:0}
+    const B=d.menu?d.menu.map(([l,f])=>h('button',{onclick:f},l)):yn?d.opts.map(([l,k],i)=>h('button',{class:i?'no':'yes','aria-label':l,onclick:()=>this.p.char(k)},I(i?'x':'check'),h('span',{},l))):(d.opts||[['Continue',' ']]).map(([l,k])=>h('button',{onclick:()=>this.p.char(k)},l));
+    const tx=h('div',{class:'tx'},...d.text.split(/\n+/).filter(Boolean).map(x=>h('p',{},x)));this.dlg.replaceChildren(h('div',{class:'dt'},pic,h('div',{style:'min-width:0;flex:1'},who&&h('b',{},who.name),tx)),h('div',{class:'db'+(yn?' yn':'')+(d.menu?' mn':'')},...B,d.opts&&h('button',{class:'bk',onclick:()=>this.p.rewind()},I('undo'),h('span',{},'Go back'))));this.dlg.hidden=false;this.el.classList.add('tk');tx.scrollTop=yn||d.opts?tx.scrollHeight:0}
   // ---- inventory: the game's own list, as buttons
   bag(){if(!this.inv.hidden)return this.close();if(this.p.inp.disabled)return;this.menu.hidden=true;this.want=1;this.p.submit('i')}
   listed(text){if(!this.want)return;this.want=0;this.have=[];const G=[];let g=null;for(const l of text.split('\n').map(x=>x.trim()).filter(x=>x&&!/^>?\s*i$|^>$/.test(x))){if(/:$/.test(l)){g=[l.slice(0,-1),[]];G.push(g)}else if(g)g[1].push(l);else if(l.length<70){g=['',[l]];G.push(g)}}

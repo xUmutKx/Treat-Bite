@@ -1,6 +1,6 @@
 // Add-on packs: extra places, characters and mini-games that open on top of any game.
 // A pack is plain JSON; nothing in it is executed, conditions and changes are tiny expressions.
-import {View3D,label,iconTex} from './view3d.js';import {person,propFor,decor} from './fair3d.js';import {wall,floor} from './floor3d.js';import {h,I,ib,btn,toast,sheet,ask,pick,input} from './ui.js';import {isTQ} from './cmds.js';import {get,put,del,saveOut,cfg,saveCfg} from './store.js';
+import {View3D,label,iconTex} from './view3d.js';import {person,propFor,decor,PROPS} from './fair3d.js';import {wall,floor} from './floor3d.js';import {h,I,ib,btn,toast,sheet,ask,pick,input} from './ui.js';import {isTQ} from './cmds.js';import {get,put,del,saveOut,cfg,saveCfg} from './store.js';
 const $=document.getElementById('play');
 const num=(v,t)=>/^-?\d+$/.test(t)?+t:(v[t]??0);
 export const test=(v,s)=>!s||s.split('&').every(p=>{const m=/^\s*(\w+)\s*(>=|<=|!=|=|>|<)\s*(-?\w+)\s*$/.exec(p);if(!m)return false;const a=num(v,m[1]),b=num(v,m[3]);return{'>=':a>=b,'<=':a<=b,'!=':a!==b,'=':a===b,'>':a>b,'<':a<b}[m[2]]});
@@ -47,6 +47,9 @@ export async function openPack(g,k,close){
     const P=[[-.25,-.27],[.25,-.27],[.27,.1],[-.27,.1],[0,-.33],[.3,.3],[-.3,.3]];let i=0;
     for(const w of r.who||[]){const[x,z]=P[i++%7],y=Math.max(z,-.12),t=await img('npc-'+w.id);sprites.push({x,y,h:t?.52:.5,tex:t||person(w.n)||label(w.n,{fig:1,col:w.col||'#c79bff'}),tap:()=>{const c=ch.find(c=>c.who===w.id);if(c)act(c);else toast(w.say||w.n)}})}
     for(const c of ch)if(!ways[c.l]&&!c.who&&!c.exit&&i<7){const[x,y]=P[i++];const pr=propFor(c.l);sprites.push({x,y,h:pr?pr[1]:.27,tex:pr?pr[0]:await iconTex(c.icon||(c.game?'bolt':'star'),c.l),tap:()=>act(c)});if(pr)sprites.push({x,y,b:pr[1]+.01,h:.06,tex:label(c.l),far:1,tap:()=>act(c)})}
+    // out of doors every way on is a tent, and the big wheel and big top stand over the whole fair
+    if(cells.get('0,0').out){for(const d in used){const[x,y]=D[d];sprites.push({x:x*.66,y:y*.66,h:.6,tex:PROPS.tent(),far:1,deco:1,tap:()=>v3.move(d)})}
+      for(const[tex,x,y,h,b]of[[PROPS.ferris(),1.3,-2.5,1.7,.3],[PROPS.tent(),-1.9,-2.3,1.3,.2],[PROPS.carousel(),2.6,.9,1,.25],[PROPS.ferris(),-2.4,1.7,1.5,.3]])sprites.push({x,y,h,b,tex,far:1,deco:1,big:1})}
     sprites.push(...decor(id,r.t));
     if(!v3){v3=new View3D({move:d=>{const c=used3[d];if(c)act(c);},close:()=>{cfg.v3d=false;saveCfg();draw()}})}used3=used;pic.replaceChildren(v3.el);v3.el.style.cssText='inset:0';v3.scene({key:id,cells,sprites,title:r.t})}
   let used3={};

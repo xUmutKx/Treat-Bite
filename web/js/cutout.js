@@ -9,6 +9,8 @@ export function mask(d,W,H){
   const N=W*H,A=new Uint8Array(N);let clear=0;for(let i=0;i<N;i++){A[i]=d[i*4+3];if(d[i*4+3]<128)clear++}
   const trim=()=>{let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<N;i++)if(A[i]>60){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1>x0&&y1>y0?[x0,y0,x1+1,y1+1]:[0,0,W,H]};
   if(clear>N*.04)return{a:A,box:trim(),ok:true};
+  {const P=[W+1,2*W-2,(H-2)*W+1,(H-1)*W-2,(H>>1)*W+1,(H>>1)*W+W-2],near=(i,r,t)=>Math.abs(d[i*4]-r[0])+Math.abs(d[i*4+1]-r[1])+Math.abs(d[i*4+2]-r[2])<t,rgb=i=>[d[i*4],d[i*4+1],d[i*4+2]],key=P.map(rgb).find(c=>Math.max(...c)-Math.min(...c)>80&&P.filter(i=>near(i,c,60)).length>=3);
+    if(key){const st=[],add=i=>{if(A[i]&&near(i,key,90)){A[i]=0;st.push(i)}};for(let x=0;x<W;x++)add(x),add(N-W+x);for(let y=0;y<H;y++)add(y*W),add(y*W+W-1);while(st.length){const i=st.pop(),x=i%W;if(x)add(i-1);if(x<W-1)add(i+1);if(i>=W)add(i-W);if(i<N-W)add(i+W)}let g=0;for(let i=0;i<N;i++)if(!A[i])g++;if(g>N*.08&&g<N*.92)return{a:A,box:trim(),ok:true};for(let i=0;i<N;i++)A[i]=d[i*4+3]}}
   const dist0=(i,j)=>Math.abs(d[i*4]-d[j*4])+Math.abs(d[i*4+1]-d[j*4+1])+Math.abs(d[i*4+2]-d[j*4+2]);let x0=0,y0=0,x1=W,y1=H;
   const line=(a,step,n)=>{let c=0;for(let k=0;k<n;k++)if(dist0(a,a+k*step)<30)c++;return c>n*.96};
   for(let t=0;t<W*.12;t++){let m=0;if(line(y0*W+x0,1,x1-x0)){y0++;m=1}if(line((y1-1)*W+x0,1,x1-x0)){y1--;m=1}if(line(y0*W+x0,W,y1-y0)){x0++;m=1}if(line(y0*W+x1-1,W,y1-y0)){x1--;m=1}if(!m)break}

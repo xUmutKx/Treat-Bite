@@ -1,6 +1,8 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
 import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
-const $=document.getElementById('play');const MAXLN=700;
+const $=document.getElementById('play');const MAXLN=300;
+const lines=t=>t?[...t.querySelectorAll('.ln')].map(x=>x.textContent).join('\n'):'',pl_=p=>p.pl||'';
+const sign=(w,extra)=>{let h=w.frame.length;for(const o of w.frame)for(let i=1;i<o.length;i++)h=(h*31+(o[i]|0))|0;for(let i=0;i<extra.length;i++)h=(h*31+extra.charCodeAt(i))|0;return h||1};
 export let cur=null;
 export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);cur.toLoad=o.load||null;cur.fresh=!!o.fresh;cur.slot=o.slot??-1;try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
 const SHAPE={wide:[1280,880],tall:[1040,1120],big:[1600,1000]};
@@ -19,7 +21,7 @@ class Player{
     this.ro=new ResizeObserver(()=>this.fit());this.ro.observe($);
   }
   // the text and picture on screen, kept next to the engine's own state
-  keepUi(slot=-1){const m=this.main;if(!m)return;const T=[...m.el.querySelectorAll('.turn')].slice(-8).map(t=>{const c=t.cloneNode(true);c.querySelectorAll('img').forEach(i=>i.remove());return c.innerHTML}).join('\u0001').slice(-60000);const fr=[...this.w.values()].filter(w=>w.type===5&&w.frame.length&&w.frame.length<3000).map(w=>[w.id,w.frame]);const o={h:T,fr,place:this.place(),t:Date.now()};put('meta','ui:'+this.g.id,o).catch(()=>{});if(slot>=0)this.shot().then(shot=>put('meta','ui:'+this.g.id+':'+slot,{...o,shot})).catch(()=>{})}
+  keepUi(slot=-1){const m=this.main;if(!m)return;const T=[...m.el.querySelectorAll('.turn')].slice(-8).map(t=>{return t.innerHTML.replace(/<img[^>]*>/g,'')}).join('\u0001').slice(-60000);const fr=[...this.w.values()].filter(w=>w.type===5&&w.frame.length&&w.frame.length<3000).map(w=>[w.id,w.frame]);const o={h:T,fr,place:this.place(),t:Date.now()};put('meta','ui:'+this.g.id,o).catch(()=>{});if(slot>=0)this.shot().then(shot=>put('meta','ui:'+this.g.id+':'+slot,{...o,shot})).catch(()=>{})}
   async leave(){if(!this.wk)return;this.wk.postMessage({t:'hide',v:true});await new Promise(r=>setTimeout(r,this.w.size?260:0))}
   stop(){try{delete localStorage.tb_open}catch{}this.flushFiles();this.wk?.terminate();this.ro?.disconnect();clearTimeout(this.v3t);this.v3?.destroy();this.v3=null;document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const e of this.bmp.values())e.b?.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
   metrics(){const[w,hh]=SHAPE[cfg.shape]||SHAPE.wide;return{w,h:hh,cw:w/118,ch:20,bw:10,bh:20}}
@@ -72,23 +74,30 @@ class Player{
     const off=()=>{this.v3?.destroy();this.v3=null;this.v3w=null;this.hud=null};if(!cfg.v3d||!$.isConnected||$.hidden)return off();
     this.needNames();const w=[...this.w.values()].filter(w=>w.type===5&&w.frame.length>20).sort((a,b)=>b.frame.length-a.frame.length)[0];this.fg??=new Map();const fig=t=>{let c=this.fg.get(t);if(!c)this.fg.set(t,c=label(t,{fig:1}));return c};
     // a full-screen menu or a mini-game that is played on the picture itself: let it through
-    const own=$.dataset.mode==='solo';if(own){if(this.v3)this.v3.el.hidden=true;return}
+    const own=$.dataset.mode==='solo';if(own&&!(this.v3&&w)){if(this.v3)this.v3.el.hidden=true;return}
+    if(own){this.v3.el.hidden=false;if(this.v3.el.parentNode!==this.gp)this.gp.append(this.v3.el);this.v3.el.style.cssText='inset:0';this.v3.el.classList.remove('sm');this.v3.draw();this.hud.screen(w);return}
+    this.hud?.screen(null);
+    const sig=w&&this.v3&&sign(w,lines(this.main?.turn)+pl_(this)+cfg.models3+this.mv+this.inp.disabled);if(sig&&sig===this.v3sig&&!tell&&!own){this.talk3();return}this.v3sig=sig;
     let why='';const my=this.v3n=(this.v3n||0)+1,N=n=>this.nm.get(n)?.n||'',pl=this.place(),last=this.v3?.sc||null;this.mem3??=new Map();this.noun3??=new Map();
-    const sc=w&&await build(w,this.roomText(),n=>this.blob(n),{say:t=>toast(t),models:cfg.models3,names:this.nm,look:this.l3,pic:k=>this.pic3(k),fig,memory:this.mem3,nouns:this.noun3,last,moved:this.mv,place:pl,face:this.mv||this.v3?.face()}).catch(e=>{console.warn(e);why=String(e.message||e);return null});if(my!==this.v3n||!cfg.v3d)return;
+    const sc=w&&await build(w,this.roomText(),n=>this.blob(n),{secret:!!this.packs?.length,say:t=>toast(t),models:cfg.models3,names:this.nm,look:this.l3,pic:k=>this.pic3(k),fig,memory:this.mem3,nouns:this.noun3,last,moved:this.mv,place:pl,face:this.mv||this.v3?.face()}).catch(e=>{console.warn(e);why=String(e.message||e);return null});if(my!==this.v3n||!cfg.v3d)return;
     if(!sc){if(!last)off();if(tell)toast(why?'3D: '+why:'The 3D view appears once the game shows its map');return}
     if(!this.v3)try{this.v3=new View3D({move:d=>{if(!this.inp.disabled){this.hud?.close();this.submit(d)}},close:()=>this.toggle3(false),size:()=>{cfg.v3big=!cfg.v3big;saveCfg();this.place3()},save:false,models:()=>{cfg.models3=!cfg.models3;saveCfg();this.mem3=new Map();this.view3()},picture:k=>this.pick3(k)});this.hud=new Hud(this);this.v3.el.append(this.hud.el)}catch(e){toast(e.message);cfg.v3d=false;return}
-    const tags=[];for(const q of sc.sprites){if(q.far)continue;q.pick=q.slot&&(()=>{const r=this.req.find(r=>r.id===w.id&&r.mouse);if(r){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x|0,y:q.slot.y|0})}});q.tap=()=>this.hud?.open(q);if(q.person)tags.push({key:'t'+q.key,shape:'stand',tex:label(q.name),x:q.x,y:q.y,b:q.h+.015,h:.05,tap:q.tap,far:1,tagof:q})}sc.sprites.push(...tags);
+    const said=[...(this.main?.el.children||[])].slice(-12).map(lines).join('\n'),at=re=>Math.max(-1,...[...said.matchAll(re)].map(x=>x.index));sc.low=at(/you crawl|on your hands and knees|you (kneel|get down)/gi)>at(/you (stand|get back up|get up|walk|run)\b/gi);
+    const tags=[];for(const q of sc.sprites){if(q.far)continue;q.pick=q.slot&&(()=>{const r=this.req.find(r=>r.id===w.id&&r.mouse);if(r){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x:q.slot.x|0,y:q.slot.y|0})}});q.tap=q.secret?()=>this.secret():()=>this.hud?.open(q);if(q.person)tags.push({key:'t'+q.key,shape:'stand',tex:label(q.name),x:q.x,y:q.y,b:q.h+.015,h:.05,tap:q.tap,far:1,tagof:q})}sc.sprites.push(...tags);
     sc.mini=sc.mini?{...sc.mini,cv:w.cv,x:sc.mini.x*w.q,y:sc.mini.y*w.q,s:sc.mini.s*w.q}:last?.mini&&last.title===pl?last.mini:null;sc.title=pl||sc.roomName.replace(/^\w/,c=>c.toUpperCase());if(sc.rect)this.v3w=[w,sc.rect];this.v3.el.hidden=false;this.place3();this.v3.scene(sc);this.mv=null;this.hud.people(sc.sprites);this.hud.exits(sc.stairs);this.hud.movie(sc.held?w:null,sc.rect);this.hud.frame(w,N,sc.rect?.[0],sc.rect);this.hud.figure(w,N,sc.rect?.[0]).catch(e=>console.warn(e));this.talk3()},tell?0:90)}
   // text about this room: the newest turns back to the last description
-  roomText(){const T=[...(this.main?.el.querySelectorAll('.turn')||[])].slice(-8);let o='';for(const t of T.reverse()){const x=t.innerText;o=x+'\n'+o;if(/You can (also )?see|To the \w+ you can see/i.test(x)&&this.place()&&x.includes(this.place()))break}return o}
+  roomText(){const T=[...(this.main?.el.querySelectorAll('.turn')||[])].slice(-8);let o='';for(const t of T.reverse()){const x=lines(t);o=x+'\n'+o;if(/You can (also )?see|To the \w+ you can see/i.test(x)&&this.place()&&x.includes(this.place()))break}return o}
   // what the game is asking right now, shown inside the room
-  talk3(){const H=this.hud;if(!H||!this.v3||this.v3.el.hidden)return;if(!this.charW||this.menu_||this.keyq.length){H.talk(null);$.classList.remove('v3ask');return}
+  talk3(){const H=this.hud;if(!H||!this.v3||this.v3.el.hidden)return;if(this.keyq.length){H.talk(null);$.classList.remove('v3ask');return}
+    if(this.menu_){H.talk({text:'',menu:[...this.mn.children].map(b=>[b.textContent,()=>b.click()])});$.classList.add('v3ask');return}
+    if(!this.charW){const tail=(this.main?.turn?.innerText||'').replace(/^>.*\n/,'').slice(-220);
+      if(!this.inp.disabled&&/(how many|how long|number of)[^\n]{0,60}(turns?|rounds?|times|minutes)|(type|enter|choose) a number/i.test(tail)){H.talk({text:tail.replace(/\n?>\s*$/,'').trim(),menu:['1','5','10','20','50'].map(n=>[n,()=>this.submit(n)])});$.classList.add('v3ask')}else{H.talk(null);$.classList.remove('v3ask')}return}
     let t=(this.main?.turn?.innerText||'').replace(/^>?.*\n/,m=>/^>|^\w{1,12}\n$/.test(m)?'':m).replace(/\n?>\s*$/,'').trim();t=t.split('\n').filter(l=>!/^\s*[\[(]?\d[\]).:]+\s/.test(l)).join('\n');if(t.length>900)t='…'+t.slice(-900).replace(/^\S*\s/,'');H.talk({text:t,opts:this.opts_});$.classList.toggle('v3ask',cfg.v3big!==false)}
   // where the player is: the newest bold heading that is followed by a description
   place(){let T=[...(this.main?.el.querySelectorAll('.turn')||[])];const i=T.indexOf(this.pt);T=T.slice(Math.max(i>=0?i+1:0,T.length-4));for(const t of T.reverse())for(const l of[...t.querySelectorAll('.ln')].reverse()){const e=l.querySelector('.s3,.s4'),x=l.textContent.trim();if(e&&e.textContent.trim()===x&&/^[A-Z][^.!?:>]{2,40}$/.test(x)&&l.nextElementSibling?.textContent.trim().length>20)return this.pl=x}return this.pl||''}
   async pic3(k){if(this.c3.has(k))return this.c3.get(k);const b=this.p3.get(k);let c=null;if(b){const m=await createImageBitmap(b),q=Math.min(1,512/Math.max(m.width,m.height));c=h('canvas',{width:Math.max(1,m.width*q|0),height:Math.max(1,m.height*q|0)});c.getContext('2d').drawImage(m,0,0,c.width,c.height)}this.c3.set(k,c);return c}
-  async pick3(k){if(this.p3.has(k)&&await ask('Picture','You already chose a picture here.','Remove it')){this.p3.delete(k)}else{const f=await pick('image/*');if(!f)return;try{(await createImageBitmap(f)).close()}catch{return toast('Bu dosya görsel olarak açılamadı')}this.p3.set(k,new Blob([await f.arrayBuffer()],{type:f.type}))}this.c3.delete(k);await put('meta','v3p:'+this.g.id,this.p3);this.view3()}
-  save3(o){const L=this.l3,rm=this.v3?.sc.room;if(o.reset){delete L.it[o.key];delete L.at[rm+'|'+o.key]}else if(o.at)L.at[rm+'|'+o.key]=o.at;else{const{key,...v}=o;L.it[key]={...L.it[key],...v}}put('meta','v3:'+this.g.id,L);if(o.reset){this.v3.sel=null;this.v3.panel();this.view3()}}
+  async pick3(k){this.v3sig=0;if(this.p3.has(k)&&await ask('Picture','You already chose a picture here.','Remove it')){this.p3.delete(k)}else{const f=await pick('image/*');if(!f)return;try{(await createImageBitmap(f)).close()}catch{return toast('Bu dosya görsel olarak açılamadı')}this.p3.set(k,new Blob([await f.arrayBuffer()],{type:f.type}))}this.c3.delete(k);await put('meta','v3p:'+this.g.id,this.p3);this.view3()}
+  save3(o){this.v3sig=0;const L=this.l3,rm=this.v3?.sc.room;if(o.reset){delete L.it[o.key];delete L.at[rm+'|'+o.key]}else if(o.at)L.at[rm+'|'+o.key]=o.at;else{const{key,...v}=o;L.it[key]={...L.it[key],...v}}put('meta','v3:'+this.g.id,L);if(o.reset){this.v3.sel=null;this.v3.panel();this.view3()}}
   place3(){const v=this.v3;if(!v||!this.v3w)return;const[w,r]=this.v3w,big=cfg.v3big!==false,box=big?this.gp:w.el;if(v.el.parentNode!==box)box.append(v.el);v.el.style.cssText=big?'inset:0':`left:${r[0]/w.x.w*100}%;top:${r[1]/w.x.h*100}%;width:${r[2]/w.x.w*100}%;height:${r[3]/w.x.h*100}%`;v.el.classList.toggle('sm',!big);v.draw()}
   splitter(){let on=false;const s=this.split;s.onpointerdown=e=>{on=true;s.setPointerCapture(e.pointerId);e.preventDefault()};s.onpointermove=e=>{if(!on)return;const r=$.getBoundingClientRect(),t=this.gp.getBoundingClientRect();if($.classList.contains('land'))cfg.splitL=Math.max(.2,Math.min(.8,(e.clientX-t.left)/r.width));else cfg.splitP=Math.max(.15,Math.min(.75,(e.clientY-t.top)/r.height));cancelAnimationFrame(this.sr);this.sr=requestAnimationFrame(()=>this.fit())};s.onpointerup=()=>{on=false;saveCfg()};s.ondblclick=()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()}}
   async full(v=!this.fs){this.fs=v;if(TB?.immersive)TB.immersive(v);else try{if(v)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}this.fit()}
@@ -134,7 +143,7 @@ class Player{
   prompts(){
     const C=this.charW,M=this.main,m=this.mn,o=this.opt;let menu=null,opts=null;
     if(C&&M&&$.dataset.mode!=='solo'&&!this.keyq.length){
-      const L=[...M.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),T=L.map(x=>x.textContent),tail=T.slice(-6).join('\n');
+      const L=[...M.el.children].slice(-3).flatMap(t=>[...t.querySelectorAll('.ln')]).filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),T=L.map(x=>x.textContent),tail=T.slice(-6).join('\n');
       if(at>=0&&L.length>2&&L.length<60&&T.every(t=>t.length<230)&&T.filter((t,i)=>i!==at&&/^\s{2,}\S/.test(t)).length>=(T.length-1)*.6)menu={T,at};
       else{const nums=T.slice(-14).map(t=>/^\s*[\[(]?(\d)[\]).:]+\s*(.{2,})$/.exec(t)).filter(Boolean);if(nums.length>1)opts=nums.map(x=>[x[2],x[1]]);else if(/\by(es)?\s*(\/|or|,)\s*n(o)?\b/i.test(tail.slice(-170)))opts=[['Yes','y'],['No','n']]}
     }
@@ -144,6 +153,7 @@ class Player{
     this.tb.style.display=C&&cfg.toolPos!=='float'?'none':'';const keys=!!menu||$.dataset.mode==='solo';this.cont.classList.toggle('few',!keys);this.cont.style.display=opts||menu?'none':'';
   }
   menuGo(n){this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift())}
+  secret(){const k=this.packs?.[0];if(!k)return;const s=sheet('Hidden portal',btn('Go through',()=>{s.close();this.addon(k)},'p'),btn('Edit its pictures and places',()=>{s.close();manage(this.g,async x=>{this.packs=await packs(this.g);if(x)this.addon(x)})}))}
   async addon(k){if(this.pk)return;this.pk=await openPack(this.g,k,()=>{this.pk=null})}
   // tap a row of a "> item" menu: walk the cursor there, then press enter
   menuTap(e){const ln=e.target.closest('.ln');if(!ln||!this.charW)return false;const L=[...this.main.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),to=L.indexOf(ln);if(at<0||to<0)return false;const n=to-at;this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift());return true}
@@ -208,7 +218,7 @@ class Player{
     if(L&&this.hud?.want)this.hud.listed(this.main?.turn?.innerText||'');
     if(text)this.bottom();this.caption();if(this.v3?.sc)this.v3.hint.textContent=this.place()||this.v3.sc.title;
   }
-  bottom(){const m=this.main;if(!m)return;const e=m.el,t=m.turn;requestAnimationFrame(()=>{if(t&&t.isConnected&&t.offsetHeight>e.clientHeight-20&&t.previousElementSibling)e.scrollTop=t.offsetTop-e.offsetTop-8;else e.scrollTop=e.scrollHeight})}
+  bottom(){const m=this.main;if(!m)return;const e=m.el,t=m.turn;const go=()=>e.scrollTop=e.scrollHeight;requestAnimationFrame(go);setTimeout(go,250)}
   layout(list){
     const ids=new Set(list.map(w=>w.id));for(const[id,w]of this.w)if(!ids.has(id)){w.el.remove();this.w.delete(id);if(this.main===w)this.main=null}
     const bufs=list.filter(w=>w.type===3).sort((a,b)=>a.id-b.id);
