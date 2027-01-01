@@ -1,0 +1,6 @@
+android/out/
+*.apk
+node_modules/
+*.gblorb
+*.ulx
+*.glksave

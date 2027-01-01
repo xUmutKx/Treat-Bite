@@ -1,0 +1,383 @@
+{
+ "title": "Midnight Fairground",
+ "icon": "flag",
+ "words": [
+  "circus",
+  "fairground",
+  "carnival"
+ ],
+ "start": "gate",
+ "vars": {
+  "tickets": 4,
+  "prizes": 0,
+  "button": 0,
+  "calm": 0,
+  "favour": 0,
+  "act": 0,
+  "credit": 0,
+  "exam": 0,
+  "rhythm": 0,
+  "mech": 0,
+  "diploma": 0
+ },
+ "show": {
+  "tickets": "Tickets",
+  "prizes": "Prizes",
+  "credit": "Credits"
+ },
+ "rooms": {
+  "gate": {
+   "t": "Fairground Gate",
+   "d": "A striped gate stands where the corridor wall used to be. Warm light, distant organ music, the smell of burnt sugar.\nMADAME VESPER, the ringmistress, leans on the ticket booth. She is fifty, wears a velvet coat with one missing button, and counts coins without looking at them.\n\"First night is free,\" she says. \"After that the Midway decides what you owe.\"",
+   "prompt": "an elegant 50 year old ringmistress in a velvet coat leaning on a ticket booth under a striped circus gate, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Ask about the missing button",
+     "to": "gate",
+     "if": "button=0",
+     "say": "\"Lost it in the Mirror Maze. Bring it back and I will owe you one. I do not enjoy owing people.\"",
+     "set": "asked=1"
+    },
+    {
+     "l": "Give her the velvet button",
+     "to": "gate",
+     "if": "button=1",
+     "set": "button=2,tickets+=6,favour+=1",
+     "say": "She turns it over twice, then sews it on while you watch. Six tickets appear in your hand. \"Now we are even. Almost.\""
+    },
+    {
+     "l": "Walk to the Midway",
+     "to": "midway",
+     "icon": "map"
+    },
+    {
+     "l": "Enter the Big Top",
+     "to": "bigtop",
+     "icon": "flag"
+    },
+    {
+     "l": "Extra Credit Hall",
+     "to": "hall",
+     "icon": "book",
+     "s": "Classes with real rewards"
+    },
+    {
+     "l": "Leave",
+     "exit": 1,
+     "icon": "back"
+    }
+   ],
+   "icon": "flag"
+  },
+  "midway": {
+   "t": "The Midway",
+   "d": "Booths on both sides, bulbs buzzing overhead. OTTO, a big soft-spoken man in his forties, runs three stalls at once and apologises to everyone who loses.\nYou have {tickets} tickets.",
+   "prompt": "a broad gentle 40 year old carnival worker behind a row of glowing game booths, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Ring toss",
+     "s": "1 ticket",
+     "icon": "bolt",
+     "game": "timing",
+     "zone": 20,
+     "speed": 1.1,
+     "need": "tickets>0",
+     "no": "You need a ticket.",
+     "set": "tickets-=1",
+     "win": "tickets+=3,prizes+=1",
+     "won": "The ring drops over the bottle and settles. Otto hands you three tickets and a tin star.",
+     "lost": "The ring bounces twice and rolls under the counter. \"Ooh. Sorry,\" says Otto."
+    },
+    {
+     "l": "Three cups",
+     "s": "1 ticket",
+     "icon": "cup",
+     "game": "cups",
+     "moves": 8,
+     "need": "tickets>0",
+     "no": "You need a ticket.",
+     "set": "tickets-=1",
+     "win": "tickets+=3",
+     "won": "You point without hesitating. Otto looks relieved.",
+     "lost": "Wrong cup. The ball was never where you thought."
+    },
+    {
+     "l": "Strongman bell",
+     "s": "1 ticket",
+     "icon": "hammer",
+     "game": "timing",
+     "zone": 12,
+     "speed": 1.6,
+     "need": "tickets>0",
+     "no": "You need a ticket.",
+     "set": "tickets-=1",
+     "win": "tickets+=5,prizes+=1",
+     "won": "The bell rings so hard that the pigeons leave. Five tickets.",
+     "lost": "The weight climbs halfway, thinks about it, and comes back down."
+    },
+    {
+     "l": "Carousel",
+     "to": "carousel"
+    },
+    {
+     "l": "Mirror Maze",
+     "to": "maze"
+    },
+    {
+     "l": "Ferris wheel",
+     "to": "wheel"
+    },
+    {
+     "l": "Prize counter",
+     "to": "prize",
+     "icon": "star"
+    },
+    {
+     "l": "Back to the gate",
+     "to": "gate",
+     "icon": "back"
+    }
+   ],
+   "icon": "bolt"
+  },
+  "carousel": {
+   "t": "The Slow Carousel",
+   "d": "The horses are painted to look worried. NADIA, thirty-four, oils the centre pole and talks to the machinery the way other people talk to cats.\n\"It only stops when it wants to,\" she says. \"Hold on and remember the order of the lights.\"",
+   "prompt": "a 34 year old mechanic oiling an antique carousel with worried looking painted horses, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Ride and follow the lights",
+     "icon": "again",
+     "game": "sequence",
+     "length": 5,
+     "win": "tickets+=2,calm+=1",
+     "won": "The carousel slows for you like a dog that knows your hand. Nadia gives you two tickets and, for the first time tonight, a smile.",
+     "lost": "You call the wrong colour. The carousel huffs and sets you down facing the exit."
+    },
+    {
+     "l": "Ask Nadia about Vesper",
+     "to": "carousel",
+     "say": "\"She bought this place to shut it down. Then she heard the organ. Nobody tells her that we know.\"",
+     "if": "calm>0",
+     "set": "favour+=1"
+    },
+    {
+     "l": "Back to the Midway",
+     "to": "midway",
+     "icon": "back"
+    }
+   ],
+   "icon": "again"
+  },
+  "maze": {
+   "t": "Mirror Maze",
+   "d": "Forty of you look back. One of them blinks late.\nSomething small and velvet-covered lies on the floor three reflections away.",
+   "prompt": "endless mirror corridor with one late blinking reflection and a small velvet button on the floor, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Walk the maze",
+     "icon": "map",
+     "game": "memory",
+     "pairs": 6,
+     "tries": 15,
+     "if": "button=0",
+     "win": "button=1,tickets+=1",
+     "won": "You learn which reflections lie. The velvet button is real, and now it is yours.",
+     "lost": "You walk into yourself, politely, and end up back at the entrance."
+    },
+    {
+     "l": "Wave at the late reflection",
+     "to": "maze",
+     "say": "It waves back. A little too late, a little too long."
+    },
+    {
+     "l": "Back to the Midway",
+     "to": "midway",
+     "icon": "back"
+    }
+   ],
+   "icon": "map"
+  },
+  "wheel": {
+   "t": "Ferris Wheel",
+   "d": "The gondola climbs until the whole mansion is a model on a table. From up here you can see one lit window that is not on any map.",
+   "prompt": "view from a ferris wheel gondola over a dark mansion with a single lit window, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Spin the lucky panel",
+     "s": "2 tickets",
+     "icon": "star",
+     "game": "wheel",
+     "chance": 38,
+     "need": "tickets>=2",
+     "no": "You need two tickets.",
+     "set": "tickets-=2",
+     "win": "tickets+=7",
+     "won": "The panel lights up all the way round. Seven tickets.",
+     "lost": "The arrow stops one notch early. It always does."
+    },
+    {
+     "l": "Look at the lit window",
+     "to": "wheel",
+     "say": "Someone up there is taking notes. When you lean forward, the light goes out.",
+     "set": "window=1"
+    },
+    {
+     "l": "Back to the Midway",
+     "to": "midway",
+     "icon": "back"
+    }
+   ],
+   "icon": "star"
+  },
+  "bigtop": {
+   "t": "The Big Top",
+   "d": "Sawdust, ropes, an audience of empty chairs. IRIS, a wire-walker of sixty with the posture of a ruler, is arguing with a clown called DOLLOP about timing.\n\"We open tonight,\" she tells you, \"and we are one act short.\"",
+   "prompt": "a 60 year old wire walker and a melancholy clown arguing in an empty circus ring, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Walk the low wire",
+     "icon": "stand",
+     "game": "timing",
+     "zone": 16,
+     "speed": 1.3,
+     "win": "act+=1,tickets+=2",
+     "won": "Eight steps. Iris nods once, which Dollop says is the most he has ever seen.",
+     "lost": "Step four betrays you. The sawdust is softer than it looks."
+    },
+    {
+     "l": "Learn Dollop's routine",
+     "icon": "again",
+     "game": "sequence",
+     "length": 6,
+     "pace": 500,
+     "win": "act+=1,tickets+=2",
+     "won": "You hit every beat, including the sad one. Dollop applauds with one glove.",
+     "lost": "You throw the pie on the wrong beat. \"That,\" says Dollop, \"was almost art.\""
+    },
+    {
+     "l": "Perform on opening night",
+     "to": "opening",
+     "need": "act>=2",
+     "no": "Iris shakes her head. \"Two acts first. Then the lights.\"",
+     "icon": "flag"
+    },
+    {
+     "l": "Back to the gate",
+     "to": "gate",
+     "icon": "back"
+    }
+   ],
+   "icon": "flag"
+  },
+  "opening": {
+   "t": "Opening Night",
+   "d": "The empty chairs are not empty any more. Vesper stands at the back with her coat buttoned to the top.\nThe organ starts. Iris takes the wire, Dollop takes the fall, and the middle of the ring is yours.",
+   "prompt": "opening night in a packed circus ring under one bright spotlight, seen from behind the performer, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Give them the finale",
+     "icon": "star",
+     "game": "sequence",
+     "length": 7,
+     "pace": 450,
+     "win": "tickets+=10,star=1",
+     "won": "For one second nobody breathes. Then the noise arrives. Ten tickets, and your name on tomorrow's poster.",
+     "lost": "You miss the last cue. The audience laughs, kindly, and stays anyway.",
+     "to": "bigtop",
+     "stay": 1
+    },
+    {
+     "l": "Step back into the wings",
+     "to": "bigtop",
+     "icon": "back"
+    }
+   ],
+   "icon": "star"
+  },
+  "prize": {
+   "t": "Prize Counter",
+   "d": "Shelves of things nobody has ever won on purpose. You have {tickets} tickets and {prizes} prizes.",
+   "prompt": "carnival prize counter with strange handmade toys, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Paper crown",
+     "to": "prize",
+     "s": "5 tickets",
+     "need": "tickets>=5",
+     "no": "Not enough tickets.",
+     "set": "tickets-=5,prizes+=1",
+     "say": "It fits. It should not fit this well."
+    },
+    {
+     "l": "Brass compass",
+     "to": "prize",
+     "s": "9 tickets",
+     "need": "tickets>=9",
+     "no": "Not enough tickets.",
+     "set": "tickets-=9,prizes+=1",
+     "say": "The needle does not point north. It points at whichever door you will regret least."
+    },
+    {
+     "l": "Back to the Midway",
+     "to": "midway",
+     "icon": "back"
+    }
+   ],
+   "icon": "star"
+  },
+  "hall": {
+   "t": "Extra Credit Hall",
+   "d": "An evening college for adults, squeezed between two tents. PROFESSOR QUILL, fifty-eight, marks papers with a fountain pen that leaks on purpose.\n\"Three classes, three credits,\" says Quill. \"Nobody has ever been late twice.\"\nCredits: {credit}",
+   "prompt": "a 58 year old professor marking papers in a lamplit evening classroom for adults inside a circus tent, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
+   "c": [
+    {
+     "l": "Memory exam",
+     "icon": "book",
+     "game": "memory",
+     "pairs": 8,
+     "tries": 20,
+     "if": "exam=0",
+     "win": "exam=1,credit+=1",
+     "won": "Quill reads your sheet twice and finds nothing to correct. One credit.",
+     "lost": "\"Close,\" says Quill, which is the worst mark here."
+    },
+    {
+     "l": "Rhythm and posture",
+     "icon": "stand",
+     "game": "sequence",
+     "length": 6,
+     "if": "rhythm=0",
+     "win": "rhythm=1,credit+=1",
+     "won": "Your feet finish exactly when the metronome does. One credit.",
+     "lost": "The metronome sighs. You are sure of it."
+    },
+    {
+     "l": "Practical mechanics",
+     "icon": "hammer",
+     "game": "timing",
+     "zone": 13,
+     "speed": 1.5,
+     "if": "mech=0",
+     "win": "mech=1,credit+=1",
+     "won": "The little engine catches, coughs and runs. One credit.",
+     "lost": "The little engine catches, coughs and apologises."
+    },
+    {
+     "l": "Collect your diploma",
+     "to": "hall",
+     "icon": "scroll",
+     "if": "credit>=3&diploma=0",
+     "set": "diploma=1,tickets+=12,favour+=1",
+     "say": "A real diploma with a real ink stain. Twelve tickets are pinned to the back."
+    },
+    {
+     "l": "Back to the gate",
+     "to": "gate",
+     "icon": "back"
+    }
+   ],
+   "icon": "book"
+  }
+ }
+}

@@ -1,0 +1,28 @@
+# Treat-Bite
+
+Fast player, editor and offline studio for Glulx (Inform 7) games. The website and the Android app are the same code. English and Turkish.
+
+- Player: landscape puts the game's own interface on the left and the text on the right, full screen, pinch zoom, floating keyboard, text menus as buttons, unlimited undo
+- Editor: browse, search and replace images and text, export with or without images
+- Studio: write an Inform 7 project and compile it on the device
+- Add-on packs: extra places and mini-games on top of a game. `web/packs/ai-prompt.txt` is a ready prompt for writing one with any AI
+
+| Path | What |
+|---|---|
+| `engine/rt.c` | C runtime, built to `web/js/rt.wasm` with `engine/build.sh` |
+| `web/js/jit.js`, `vm.js` | Glulx to WebAssembly compiler, saves, undo |
+| `web/js/glk.js`, `worker.js` | Glk 0.7.5, off the UI thread |
+| `web/js/play.js`, `kbd.js`, `tools.js`, `addon.js` | player, keyboard, buttons, packs |
+| `web/js/edit.js`, `proj.js` | game editor, project studio |
+| `web/hot/` | routine addresses a known game uses, so they compile up front |
+| `web/inform/` | Inform 7 10.1.2 compiler as WASM |
+| `android/` | Java shell without Gradle, `android/build.sh` |
+
+Test: `node tools/run.mjs game.ulx commands.txt`
+
+No game files are in this repository. `android/treatbite.jks` is a fixed key so updates install over each other; anyone who can read the repository can read it.
+
+## Third party
+- Inform 7, Inform 6, inblorb: Graham Nelson and contributors, Artistic License 2.0. WASM build: npm `inform7` (zicklag), MIT or Apache-2.0
+- `@bjorn3/browser_wasi_shim`: MIT or Apache-2.0
+- Accelerated veneer functions follow Glulxe's `accel.c`: Andrew Plotkin, MIT

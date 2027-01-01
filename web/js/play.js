@@ -1,0 +1,236 @@
+import {h,I,ib,btn,toast,sheet,ask,input,closeTop,drag,tr} from './ui.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {loadTools,toolIcon,editTools} from './tools.js';
+const $=document.getElementById('play');const MAXLN=700;
+export let cur=null;
+export async function play(g){if(cur)cur.stop();cur=new Player(g);try{await cur.start()}catch(e){console.error(e);toast(e.message);cur?.stop()}}
+const SHAPE={wide:[1280,880],tall:[1040,1120],big:[1600,1000]};
+class Player{
+  constructor(g){this.g=g;this.w=new Map();this.req=[];this.hist=[];this.hp=0;this.log=[];this.words=new Set();this.bmp=new Map();this.bmpB=0;this.urls=new Map();this.pend=new Map();this.keyq=[];this.z={k:1,x:0,y:0}}
+  async start(){
+    const g=this.g;this.src=await source(g);const files=await entries('files',g.id);this.ov=new Map(await entries('ov',g.id));
+    const ovImg={};for(const[n,o]of this.ov)ovImg[n]=[o.w,o.h];this.pict=new Map(g.idx.res.filter(e=>e[0]==='Pict').map(e=>[e[1],e]));this.sndx=new Map(g.idx.res.filter(e=>e[0]==='Snd ').map(e=>[e[1],e]));this.chan=new Map();
+    const[texts,story]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id)]);this.tools=await loadTools(g);this.packs=await packs(g);
+    this.ui();if(!history.state?.play)history.pushState({play:1},'');
+    this.wk=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});this.wk.onmessage=e=>this.msg(e.data);this.wk.onerror=e=>this.crash(e.message||'Engine failed to start');
+    this.wk.postMessage({t:'init',src:this.src.msg(),idx:g.idx,ovImg,files:files.map(([k,v])=>[k,v.d]),texts,story,metrics:this.metrics(),hot:await get('meta','hot:'+g.id)});this.busy(true);
+    g.last=Date.now();put('games',g.id,g);TB?.keepOn?.(true);
+    this.vis=()=>{this.wk.postMessage({t:'hide',v:document.hidden});if(document.hidden)this.flushFiles()};document.addEventListener('visibilitychange',this.vis);
+    // layout follows the screen in the same frame: the game itself keeps one fixed canvas and never has to redraw
+    this.ro=new ResizeObserver(()=>this.fit());this.ro.observe($);
+  }
+  stop(){this.flushFiles();this.wk?.terminate();this.ro?.disconnect();document.removeEventListener('keydown',this.kd);document.removeEventListener('visibilitychange',this.vis);for(const c of this.chan?.values()||[])c.a?.pause();for(const u of this.urls.values())URL.revokeObjectURL(u);for(const b of this.bmp.values())b.close?.();clearTimeout(this.bt);if(this.fs)this.full(false);$.replaceChildren();$.hidden=true;cur=null;TB?.keepOn?.(false);dispatchEvent(new Event('tb-refresh'))}
+  metrics(){const[w,hh]=SHAPE[cfg.shape]||SHAPE.wide;return{w,h:hh,cw:w/118,ch:20,bw:10,bh:20}}
+  send(i){this.wk.postMessage({t:'in',i})}
+  // ---- chrome
+  ui(){
+    $.hidden=false;const A=(a,el)=>{el.style.gridArea=a;return el};
+    this.msB=h('span',{class:'ms'});this.undoB=ib('undo','Undo last command',()=>this.rewind());
+    this.top=A('top',h('div',{class:'ptop'},ib('back','Leave game',()=>history.back()),h('h1',{},this.g.title),this.msB,this.undoB,ib('layout','Change layout',()=>this.cycle()),ib('full','Full screen',()=>this.full()),ib('more','Menu',()=>this.menu())));
+    this.grids=A('status',h('div',{class:'grids'}));this.gp=A('gfx',h('div',{class:'gpane'},this.box=h('div',{class:'gbox'}),this.load=h('div',{class:'loading'},h('i'))));
+    this.split=A('split',h('div',{class:'split',role:'separator','aria-label':'Resize panels'},h('i')));
+    this.stage=A('text',h('div',{class:'stage'+(cfg.serif?' serif':''),style:'font-size:'+cfg.font+'px'}));
+    this.inp=h('input',{class:'in',placeholder:'Type a command',autocapitalize:'off',autocomplete:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'send','aria-label':'Command'});this.inp.disabled=true;
+    this.bar=A('bar',h('form',{class:'bar',onsubmit:e=>{e.preventDefault();this.submit()}},ib('cmp','Direction pad',()=>this.togglePad(),{type:'button'}),this.kbB=ib('kbd','Keyboard',()=>this.toggleKb(),{type:'button'}),this.inp,h('button',{class:'ib go',type:'submit','aria-label':'Send'},I('send'))));
+    this.cont=A('bar',h('div',{class:'bar keys',hidden:true},...[['left','l','Left'],['up','u','Up'],['down','d','Down'],['right','r','Right']].map(([k,i,l])=>ib(i,l,()=>this.char(k))),h('button',{class:'btn p cont',onclick:()=>this.char(this.menu_?'enter':' ')},'Continue'),ib('kbd','Keyboard',()=>this.toggleKb()),h('button',{class:'ib',onclick:()=>this.char('escape')},'Esc')));
+    this.tb=A('tools',h('div',{class:'tools'}));this.pad=h('div',{class:'pad',hidden:true});
+    this.opt=A('tools',h('div',{class:'opts',hidden:true}));this.mn=h('div',{class:'mn big',hidden:true});this.stage.append(this.mn);
+    this.cap=h('button',{class:'cap',hidden:true,'aria-label':'Show text',onclick:()=>this.setMode('split')});
+    this.rail=h('div',{class:'rail'},ib('undo','Undo last command',()=>this.rewind()),ib('cmp','Direction pad',()=>this.togglePad()),ib('kbd','Keyboard',()=>this.toggleKb()),ib('layout','Change layout',()=>this.cycle()),ib('unfull','Leave full screen',()=>this.full(false)));
+    this.inp.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();this.histMove(-1)}else if(e.key==='ArrowDown'){e.preventDefault();this.histMove(1)}else if(e.key==='Tab'){e.preventDefault();this.complete()}});
+    this.kd=e=>{if(this.charW&&!e.ctrlKey&&!e.metaKey&&!document.getElementById('sheets').childElementCount){const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'enter',Escape:'escape',Backspace:'backspace',Tab:'tab',PageUp:'pageup',PageDown:'pagedown',Home:'home',End:'end'}[e.key]||(e.key.length===1?e.key:null);if(m){e.preventDefault();this.char(m)}}};
+    document.addEventListener('keydown',this.kd);
+    this.kb=new Keyboard(this.inp,{enter:()=>this.charW?this.char('enter'):this.submit(),esc:()=>this.charW?this.char('escape'):this.inp.value='',undo:()=>this.rewind(),tab:()=>this.complete(),pad:()=>this.togglePad(),hist:d=>this.charW?this.char(d<0?'up':'down'):this.histMove(d),side:d=>this.charW?this.char(d<0?'left':'right'):null,key:s=>this.charW&&this.char(s),
+      hide:()=>this.toggleKb(false),sys:()=>{cfg.kbType='system';saveCfg();this.kbMode();this.toggleKb(true)}});
+    $.replaceChildren(this.gp,this.split,this.top,this.grids,this.stage,this.tb,this.opt,this.bar,this.cont,this.pad,this.cap,this.rail,this.kb.el);
+    this.drawPad();this.drawTools();this.splitter();this.pinch();this.kbMode();this.fit();
+  }
+  // ---- layout: split / game / text, portrait or landscape
+  setMode(m){cfg.mode=m;saveCfg();this.fit();this.bottom()}
+  cycle(){const o=['split','game','text'],n=o[(o.indexOf(cfg.mode)+1)%3];this.setMode(n);toast({split:'Game and text',game:'Game only',text:'Text only'}[n])}
+  gfxWins(){return[...this.w.values()].filter(w=>w!==this.main&&!w.flow&&w.x.w>8&&w.x.h>8)}
+  fit(){
+    if(!this.gp)return;const W=$.clientWidth,H=$.clientHeight;if(!W||!H)return;const land=W>H*1.05,gw=this.gfxWins();
+    let ux=0,uy=0,uw=0,uh=0;if(gw.length){ux=Math.min(...gw.map(w=>w.x.x));uy=Math.min(...gw.map(w=>w.x.y));uw=Math.max(...gw.map(w=>w.x.x+w.x.w))-ux;uh=Math.max(...gw.map(w=>w.x.y+w.x.h))-uy}
+    const M=this.metricsNow||this.metrics();const solo=gw.length&&this.main&&this.main.x.h<M.h*.12; // the game opened a full-screen menu
+    let mode=!gw.length?'text':solo?'solo':cfg.mode==='game'||cfg.mode==='text'?cfg.mode:'split';
+    $.dataset.mode=mode;$.classList.toggle('land',land);$.classList.toggle('fs',!!this.fs);
+    if(mode==='split'){
+      if(land){const a=uw/uh,auto=Math.min(H*a,W*.62);$.style.setProperty('--g',Math.round(cfg.splitL?W*cfg.splitL:auto)+'px')}
+      else{const auto=Math.min(W*uh/uw,H*.5);$.style.setProperty('--g',Math.round(cfg.splitP?H*cfg.splitP:auto)+'px')}
+    }
+    if(gw.length&&mode!=='text'){const r=this.gp.getBoundingClientRect(),k=Math.min(r.width/uw,r.height/uh);this.k=k;this.box.style.width=uw*k+'px';this.box.style.height=uh*k+'px';
+      for(const w of gw){const s=w.el.style;s.left=(w.x.x-ux)*k+'px';s.top=(w.x.y-uy)*k+'px';s.width=w.x.w*k+'px';s.height=w.x.h*k+'px';if(w.type===5)this.sizeGfx(w,k);else if(w.type===4)s.fontSize=w.x.w*k/Math.max(1,w.x.cols)/.602+'px'}}
+    this.zoomTo();this.caption();this.drawTools(true);this.kb.place();this.placeFloat();this.bottom();
+  }
+  splitter(){let on=false;const s=this.split;s.onpointerdown=e=>{on=true;s.setPointerCapture(e.pointerId);e.preventDefault()};s.onpointermove=e=>{if(!on)return;const r=$.getBoundingClientRect(),t=this.gp.getBoundingClientRect();if($.classList.contains('land'))cfg.splitL=Math.max(.2,Math.min(.8,(e.clientX-t.left)/r.width));else cfg.splitP=Math.max(.15,Math.min(.75,(e.clientY-t.top)/r.height));cancelAnimationFrame(this.sr);this.sr=requestAnimationFrame(()=>this.fit())};s.onpointerup=()=>{on=false;saveCfg()};s.ondblclick=()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()}}
+  async full(v=!this.fs){this.fs=v;if(TB?.immersive)TB.immersive(v);else try{if(v)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}this.fit()}
+  // two fingers zoom the game picture, one finger pans while zoomed
+  pinch(){const P=new Map(),g=this.gp;let d0,k0,c0,mv=0;const mid=()=>{const a=[...P.values()];return[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2,Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])]};
+    g.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);mv=0;this.panned=false;if(P.size===2){const m=mid();d0=m[2];k0=this.z.k;c0=m}});
+    g.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const m=mid(),r=g.getBoundingClientRect(),k=Math.max(1,Math.min(5,k0*m[2]/d0)),f=k/this.z.k,cx=m[0]-r.left-r.width/2,cy=m[1]-r.top-r.height/2;this.z.x=cx-(cx-this.z.x)*f+(m[0]-c0[0]);this.z.y=cy-(cy-this.z.y)*f+(m[1]-c0[1]);c0=m;this.z.k=k;this.panned=true;this.zoomTo()}else if(this.z.k>1){mv+=Math.hypot(dx,dy);if(mv>8){this.panned=true;this.z.x+=dx;this.z.y+=dy;this.zoomTo()}}});
+    for(const x of['pointerup','pointercancel','pointerleave'])g.addEventListener(x,e=>P.delete(e.pointerId))}
+  zoomTo(){const z=this.z,r=this.gp,b=this.box;if(z.k<=1.02)z.k=1,z.x=z.y=0;const mx=Math.max(0,(b.offsetWidth*z.k-r.clientWidth)/2),my=Math.max(0,(b.offsetHeight*z.k-r.clientHeight)/2);z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y));b.style.transform=z.k===1?'':`translate(${z.x}px,${z.y}px) scale(${z.k})`}
+  caption(){const on=$.dataset.mode==='game';this.cap.hidden=!on;if(on&&this.main){const t=(this.main.turn?.innerText||'').replace(/\n{2,}/g,'\n').replace(/^>.*\n/,'').replace(/\n?>\s*$/,'').trim();this.cap.textContent=t.length>420?'…'+t.slice(-420):t;this.cap.scrollTop=0}}
+  // ---- floating direction pad, tool buttons
+  drawPad(){const ar={nw:'nw',n:'u',ne:'ne',w:'l',e:'r',sw:'sw',s:'d',se:'se'};const b=([l,c,d])=>h('button',{'aria-label':d,title:d,onclick:()=>this.quick(c)},ar[c]?I(ar[c]):l);const D=Object.fromEntries(DIRS.map(d=>[d[1],d]));
+    this.pad.replaceChildren(h('div',{class:'hd'}),h('div',{class:'pg'},...['nw','n','ne','w','z','e','sw','s','se'].map(k=>k==='z'?h('button',{'aria-label':'Wait',title:'Wait',onclick:()=>this.quick('z')},I('clock')):b(D[k])),h('button',{'aria-label':'Up',title:'Up',onclick:()=>this.quick('u')},I('ul')),h('button',{'aria-label':'Down',title:'Down',onclick:()=>this.quick('d')},I('dl')),h('button',{'aria-label':'Look',onclick:()=>this.quick('look')},I('eye'))));
+    drag(this.pad,this.pad.firstChild,'padPos',[3,40])}
+  togglePad(){this.pad.hidden=!this.pad.hidden;this.placeFloat()}
+  placeFloat(){this.pad._place?.();this.tb._place?.()}
+  drawTools(lazy){const key=JSON.stringify([cfg.toolPos,cfg.toolLbl,cfg.toolSize]);if(lazy&&key===this.tk)return;this.tk=key;const t=this.tb,fl=cfg.toolPos==='float';t.className='tools'+(fl?' fl':'')+(cfg.toolLbl?' lbl':'')+' '+(cfg.toolSize||'m');t.hidden=!this.tools.length||cfg.toolPos==='off';
+    const mk=(b,i)=>{let lp;const e=h('button',{'aria-label':b.l,title:b.d||b.l,onclick:()=>{if(!e._lp)this.quick(b.c);e._lp=0}},toolIcon(b,n=>this.url(n)),h('span',{},b.l));e.addEventListener('pointerdown',()=>{e._lp=0;lp=setTimeout(()=>{e._lp=1;this.editTools(i)},550)});for(const x of['pointerup','pointerleave','pointercancel','pointermove'])e.addEventListener(x,ev=>{if(x!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(lp)});e.oncontextmenu=ev=>ev.preventDefault();return e};
+    const row=h('div',{class:'tr'},...this.tools.map(mk));t.replaceChildren(...(fl?[h('div',{class:'hd'}),row]:[row]));t.style.left=t.style.top='';t._place=null;if(fl)drag(t,t.firstChild,'toolXY',[2,60])}
+  editTools(i){editTools(this.g,this.tools,i,n=>this.url(n),t=>{this.tools=t;this.drawTools()})}
+  quick(c){if(this.inp.disabled)return this.charW?this.char('enter'):0;if(/ $/.test(c)){this.inp.value=c;if($.dataset.mode==='game')this.setMode('split');this.toggleKb(true)}else this.submit(c)}
+  // ---- keyboards: built-in floating one, or the phone's own
+  kbMode(){if(cfg.kbType==='app')this.inp.setAttribute('inputmode','none');else this.inp.removeAttribute('inputmode');this.kb.show(cfg.kbType==='app'&&cfg.kbOpen)}
+  toggleKb(v){if(cfg.kbType==='app'){cfg.kbOpen=v??!cfg.kbOpen;saveCfg();this.kb.show(cfg.kbOpen)}else{const on=v??!this.imeOn;this.imeOn=on;if(on){if(this.inp.disabled&&this.charW)this.proxy();else this.inp.focus()}else document.activeElement?.blur();TB?.ime?.(on)}}
+  proxy(){ // lets the phone keyboard answer single-key prompts
+    let p=this.px;if(!p){p=this.px=h('input',{class:'px','aria-label':'Key',autocapitalize:'off',autocomplete:'off'});p.oninput=()=>{const c=p.value.slice(-1);p.value='';if(c)this.char(c)};$.append(p)}p.focus()}
+  help(){const row=b=>h('button',{class:'li',onclick:()=>{s.close();this.quick(b.c)}},toolIcon(b,n=>this.url(n)),h('div',{},b.l,h('small',{},(b.d?tr(b.d)+' · ':'')+b.c)));const s=sheet('Buttons and commands',h('p',{class:'mut'},'Commands ending with … are typed into the box, you finish them. Hold a button to edit it.'),...this.tools.map(row),h('h2',{style:'margin-top:18px'},'Directions'),...DIRS.map(d=>row({l:d[0],c:d[1],d:d[2],i:'cmp'})),h('div',{class:'row'},btn('Edit buttons',()=>{s.close();this.editTools()},'p')))}
+  menu(){const s=sheet(this.g.title,...[['hist','Transcript',()=>this.history()],['help','Buttons and commands',()=>this.help()],['flag','Add-on packs',()=>manage(this.g,async k=>{this.packs=await packs(this.g);this.addon(k)})],['tool','Edit buttons',()=>this.editTools()],['text','Display',()=>this.look()],['kbd',cfg.kbType==='app'?'Use the Android keyboard':'Use the built-in keyboard',()=>{cfg.kbType=cfg.kbType==='app'?'system':'app';cfg.kbOpen=true;saveCfg();this.kbMode();if(cfg.kbType==='system')this.toggleKb(true)}],TB?.rotate&&['rot','Rotate the screen',()=>TB.rotate()],['gear','Engine info',()=>this.wk.postMessage({t:'stat'})],['play','Restart the game',async()=>{if(await ask('Restart the game','The game opens again. Your save files stay.','Restart')){const g=this.g;this.stop();play(g)}}]].filter(Boolean).map(([i,t,f])=>h('button',{class:'li',onclick:()=>{s.close();f()}},I(i),h('div',{},t))))}
+  look(){const rg=(k,a,b,f)=>{const r=h('input',{type:'range',min:String(a),max:String(b),value:String(cfg[k]),oninput:()=>{cfg[k]=+r.value;saveCfg();f()}});return r},sel=(k,o,f)=>h('select',{class:'in',onchange:e=>{cfg[k]=e.target.value;saveCfg();f()}},...o.map(([v,l])=>h('option',{value:v,selected:cfg[k]===v},l))),sw=(k,f)=>{const b=h('button',{class:'sw',role:'switch','aria-checked':String(!!cfg[k]),onclick:()=>{cfg[k]=!cfg[k];saveCfg();b.setAttribute('aria-checked',String(cfg[k]));f()}});return b};const S=(t,c,d)=>h('div',{class:'set'},h('div',{},t,d&&h('small',{},d)),c);
+    sheet('Display',S('Text size',rg('font',11,28,()=>{this.stage.style.fontSize=cfg.font+'px'})),S('Layout',sel('mode',[['split','Game and text'],['game','Game only'],['text','Text only']],()=>this.fit())),S('Game canvas',sel('shape',[['wide','Wide'],['tall','Tall'],['big','Large map']],()=>{this.metricsNow=this.metrics();this.send({k:'size',m:this.metrics()})}),'Shape the game draws its own interface in'),S('Black game panels',sw('black',()=>this.repaint()),'Dark grey in the game’s own interface becomes pure black'),S('Button bar',sel('toolPos',[['bar','Bottom bar'],['float','Floating'],['off','Hidden']],()=>this.fit())),S('Button size',sel('toolSize',[['s','Small'],['m','Medium'],['l','Large']],()=>this.drawTools())),S('Button labels',sw('toolLbl',()=>this.drawTools())),h('div',{class:'row'},btn('Reset panel sizes',()=>{cfg.splitL=cfg.splitP=0;saveCfg();this.fit()})))}
+  repaint(){for(const w of this.w.values())if(w.type===5){w.stale=true;this.paint(w)}}
+  history(){const t=h('div',{class:'hist'});t.textContent=[...this.log,this.main?this.main.el.innerText:''].join('\n').slice(-400000)||tr('No text yet.');const s=sheet('Transcript',t);s.el.scrollTop=s.el.scrollHeight}
+  // ---- input
+  submit(c){
+    const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
+    const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
+    if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
+  }
+  char(k){const w=this.charW;if(!w)return;this.charW=null;this.mark();this.busy(true);this.send({k:'char',id:w,key:k})}
+  link(w,v){const r=this.req.find(r=>r.id===w&&r.link);if(!r)return;this.mark();this.busy(true);this.send({k:'link',id:w,v})}
+  // text menus and questions become real buttons instead of "press N, P, Q"
+  prompts(){
+    const C=this.charW,M=this.main,m=this.mn,o=this.opt;let menu=null,opts=null;
+    if(C&&M&&$.dataset.mode!=='solo'&&!this.keyq.length){
+      const L=[...M.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),T=L.map(x=>x.textContent),tail=T.slice(-6).join('\n');
+      if(at>=0&&L.length>2&&L.length<60)menu={T,at};
+      else{const nums=T.slice(-14).map(t=>/^\s*[\[(]?(\d)[\]).:]+\s*(.{2,})$/.exec(t)).filter(Boolean);if(nums.length>1)opts=nums.map(x=>[x[2],x[1]]);else if(/\by(es)?\s*(\/|or|,)\s*n(o)?\b/i.test(tail.slice(-170)))opts=[['Yes','y'],['No','n']]}
+    }
+    this.menu_=!!menu;m.hidden=!menu;M&&(M.el.style.visibility=menu?'hidden':'');
+    if(menu){const top=m.scrollTop,root=menu.T.some(t=>/shortcut: Q/i.test(t));m.replaceChildren(...[...menu.T.map((t,i)=>{t=t.replace(/^\s*>\s*/,'').trim();const a=/^(.{3,60}?)\s*(\(.*\))$/.exec(t),v=!a&&/^(.{3,70}?):\s+(\S.{0,40})$/.exec(t),caps=t===t.toUpperCase()&&/[A-Z]{3}/.test(t);let l=a?a[1]:v?v[1]:t;if(caps)l=l[0]+l.slice(1).toLowerCase();return h('button',{class:i===menu.at?'on':'',onclick:()=>this.menuGo(i-menu.at)},h('span',{},l,a&&h('small',{},a[2].slice(1,-1))),v&&h('b',{},v[2]),caps&&I('r'))}),!root&&h('button',{class:'bk',onclick:()=>this.char('q')},I('back'),h('span',{},'Back'))].filter(Boolean));m.scrollTop=top}
+    o.hidden=!opts;if(opts)o.replaceChildren(...opts.map(([l,k],i)=>btn(l,()=>this.char(k),i?'':'p')));
+    this.tb.style.display=C&&cfg.toolPos!=='float'?'none':'';const keys=!!menu||$.dataset.mode==='solo';this.cont.classList.toggle('few',!keys);this.cont.style.display=opts||menu?'none':'';
+  }
+  menuGo(n){this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift())}
+  async addon(k){if(this.pk)return;this.pk=await openPack(this.g,k,()=>{this.pk=null})}
+  // tap a row of a "> item" menu: walk the cursor there, then press enter
+  menuTap(e){const ln=e.target.closest('.ln');if(!ln||!this.charW)return false;const L=[...this.main.el.querySelectorAll('.ln')].filter(x=>x.textContent.trim()),at=L.findIndex(x=>/^\s*>\s*\S/.test(x.textContent)),to=L.indexOf(ln);if(at<0||to<0)return false;const n=to-at;this.keyq=[...Array(Math.abs(n)).fill(n<0?'up':'down'),'enter'];this.char(this.keyq.shift());return true}
+  mark(){ // new turn: carry the prompt line along so "> command" stays together
+    const m=this.main;if(!m)return;const old=m.turn,L=m.line;const t=h('div',{class:'turn'});if(old&&L&&L.parentNode===old&&L.textContent.length<24){t.append(L);t.pr=L.cloneNode(true)}else m.line=null;old?.classList.add('old');m.el.append(t);m.turn=t}
+  busy(v){clearTimeout(this.bt);if(v)this.bt=setTimeout(()=>this.gp.classList.add('busy')||$.classList.add('busy'),220);else{$.classList.remove('busy');this.gp.classList.remove('busy')}}
+  rewind(){this.wk.postMessage({t:'rewind'})}
+  histMove(d){if(!this.hist.length)return;this.hp=Math.max(0,Math.min(this.hist.length,this.hp+d));this.inp.value=this.hist[this.hp]||'';const n=this.inp.value.length;this.inp.setSelectionRange(n,n)}
+  complete(){const v=this.inp.value,m=/(\S+)$/.exec(v);if(!m)return;const p=m[1].toLowerCase();const c=[...this.words].reverse().find(w=>w.startsWith(p)&&w!==p);if(c)this.inp.value=v.slice(0,m.index)+c}
+  // ---- messages from the engine
+  msg(m){
+    switch(m.t){
+    case'up':this.update(m);break;
+    case'hot':put('meta','hot:'+this.g.id,m.hot);break;
+    case'file':this.pend.set(m.name,m.data);clearTimeout(this.ft);this.ft=setTimeout(()=>this.flushFiles(),600);break;
+    case'prompt':this.busy(false);this.prompt(m);break;
+    case'rewound':if(!m.ok)toast(m.msg);else{const M=this.main;if(M){const t=M.turn,q=t&&t.previousElementSibling;if(q){q.classList.remove('old');M.line=null;if(t.pr){q.append(t.pr);M.line=t.pr}t.remove();M.turn=q;this.bottom()}}navigator.vibrate?.(12)}break;
+    case'stat':sheet('Engine info',h('p',{},`${m.stat.fns} functions compiled to WebAssembly in ${Math.round(m.stat.jit)} ms (${m.stat.hot||0} known from earlier).`),h('p',{class:'mut'},`Memory ${Math.round(m.mem/1048576)} MB · ${m.marks} undo points · image cache ${Math.round(this.bmpB/1048576)} MB`));break;
+    case'end':this.req=[];this.inp.disabled=true;this.charW=null;this.busy(false);this.flushFiles();this.bar.hidden=true;this.cont.hidden=false;this.cont.replaceChildren(btn('Play again',()=>{const g=this.g;this.stop();play(g)},'p cont'),btn('Close',()=>history.back()));break;
+    case'err':this.crash(m.msg,m.pc);
+    }
+  }
+  crash(msg,pc){this.busy(false);this.flushFiles();const s=sheet('The game stopped',h('p',{},msg),pc&&h('p',{class:'path'},'pc 0x'+pc),h('div',{class:'row'},btn('Restart',()=>{s.close();const g=this.g;this.stop();play(g)},'p'),btn('Close',()=>{s.close();history.back()})))}
+  flushFiles(){for(const[n,d]of this.pend)d?put('files',[this.g.id,n],{d,t:Date.now()}):del('files',[this.g.id,n]);this.pend.clear()}
+  async prompt(m){
+    const ext={0:'.glkdata',1:'.glksave',2:'.txt',3:'.txt'}[m.usage]||'';await this.flushFiles();const list=(await entries('files',this.g.id)).filter(([n])=>n.endsWith(ext)).sort((a,b)=>b[1].t-a[1].t),rd=m.mode===2;
+    const i=h('input',{class:'in',value:rd?'':'kayıt '+(list.length+1),'aria-label':'Dosya adı'});let done=false;const fin=n=>{done=true;s.close();this.wk.postMessage({t:'prompt',name:n})};
+    const s=sheet(rd?'Dosya aç':'Dosya kaydet',!rd&&i,...list.map(([n,f])=>h('button',{class:'li',onclick:async()=>{if(rd||await ask('Üzerine yaz',n+' değişecek.','Yaz'))fin(n.slice(0,-ext.length))}},I('save'),h('div',{},n,h('small',{},new Date(f.t).toLocaleString('tr'))))),rd&&!list.length&&h('p',{class:'mut'},'Kayıt yok.'),h('div',{class:'row'},!rd&&btn('Kaydet',()=>fin(i.value.trim()||'kayıt'),'p'),btn('Vazgeç',()=>fin(null))));s.done.then(()=>{if(!done)this.wk.postMessage({t:'prompt',name:null})});
+  }
+  // ---- windows
+  update(m){
+    if(m.ms){this.msB.textContent=m.ms<10?m.ms.toFixed(1)+' ms':Math.round(m.ms)+' ms'}
+    if(m.wins)this.layout(m.wins);let text=false;
+    for(const c of m.c){const w=this.w.get(c.id);if(!w)continue;if(c.ops){if(this.addBuf(w,c.ops)&&w===this.main)text=true}else if(c.grid)this.drawGrid(w,c.grid);else if(c.gfx)this.addGfx(w,c.gfx)}
+    for(const s of m.snd)this.sound(s);
+    this.req=m.req;const L=m.req.find(r=>r.line),C=!L&&m.req.find(r=>r.char);this.inp.disabled=!L;this.charW=C?C.id:null;if(L||C)this.busy(false);
+    this.bar.hidden=!!C;this.cont.hidden=!C;if(L&&L.line.init&&!this.inp.value)this.inp.value=L.line.init;this.undoB.disabled=m.rw<2;
+    if(C&&this.keyq.length)this.char(this.keyq.shift());else if(L)this.keyq=[];
+    this.prompts();
+    if(L&&matchMedia('(pointer:fine)').matches)this.inp.focus({preventScroll:true});
+    if(text)this.bottom();this.caption();
+  }
+  bottom(){const m=this.main;if(!m)return;const e=m.el,t=m.turn;requestAnimationFrame(()=>{if(t&&t.isConnected&&t.offsetHeight>e.clientHeight-20&&t.previousElementSibling)e.scrollTop=t.offsetTop-e.offsetTop-8;else e.scrollTop=e.scrollHeight})}
+  layout(list){
+    const ids=new Set(list.map(w=>w.id));for(const[id,w]of this.w)if(!ids.has(id)){w.el.remove();this.w.delete(id);if(this.main===w)this.main=null}
+    const bufs=list.filter(w=>w.type===3).sort((a,b)=>a.id-b.id);
+    for(const x of list){
+      let w=this.w.get(x.id);if(!w){w={id:x.id,type:x.type,ops:[],frame:[]};w.el=h('div',{class:'w '+(x.type===3?'buf':x.type===4?'gridw':'gfx')});
+        if(x.type===5){w.cv=h('canvas');w.ctx=w.cv.getContext('2d',{alpha:false});w.el.append(w.cv);w.cv.onclick=e=>this.tap(w,e)}
+        else w.el.onclick=e=>{const a=e.target.closest('[data-l]');if(a)this.link(w.id,+a.dataset.l);else if(w.type===3&&this.charW&&getSelection().isCollapsed){if(!this.menuTap(e))this.char(' ')}else if(w.type===4)this.tapGrid(w,e)};
+        this.w.set(x.id,w)}
+      w.x=x;if(x.type!==5)this.hint(w,x.hints);
+    }
+    if(!this.main||!this.w.has(this.main.id))this.main=bufs[0]?this.w.get(bufs[0].id):null;
+    for(const x of list){const w=this.w.get(x.id);w.flow=x.type===4&&x.rows<=4;w.el.classList.toggle('main',w===this.main);w.el.classList.toggle('flow',w.flow);
+      const box=w===this.main?this.stage:w.flow?this.grids:this.box;if(w.el.parentNode!==box){w.el.style.cssText='';box.append(w.el)}}
+    this.fit();
+  }
+  hint(w,H){ // stylehints -> css per style
+    w.st={};for(const s in H||{}){const q=H[s],o={};let fg=q[7],bg=q[8];if(q[9]){const t=fg;fg=bg??0;bg=t??0xffffff}
+      if(cfg.colors&&fg!==undefined&&fg>=0)o.color=this.vis2(fg);if(q[4]!==undefined)o.fontWeight=q[4]>0?700:q[4]<0?300:400;if(q[5]!==undefined)o.fontStyle=q[5]?'italic':'normal';if(q[3])o.fontSize=Math.max(.7,1+q[3]*.12)+'em';if(q[6]===0)o.fontFamily='"Roboto Mono",monospace';if(w.type===3){if(q[2]===2)o.textAlign='center';else if(q[2]===3)o.textAlign='right';if(q[0])o.marginLeft=Math.min(4,q[0])+'em'}w.st[s]=o}
+  }
+  vis2(c){if(document.documentElement.dataset.theme==='light'){let r=c>>16&255,g=c>>8&255,b=c&255;const l=(.3*r+.59*g+.11*b)/255;const k=l>.5?.5/l:1;return`rgb(${r*k|0},${g*k|0},${b*k|0})`}let r=c>>16&255,g=c>>8&255,b=c&255;const l=(.3*r+.59*g+.11*b)/255;if(l<.45){const k=l<.03?1:(.45-l)/(1-l)*1.15;r+=(255-r)*k;g+=(255-g)*k;b+=(255-b)*k}return`rgb(${r|0},${g|0},${b|0})`}
+  span(w,t,s,l){const st=w.st&&w.st[s];if(!s&&!l&&!st)return document.createTextNode(t);const e=document.createElement(l?'a':'span');if(s)e.className='s'+s;if(l){e.dataset.l=l;e.setAttribute('role','link')}if(st)for(const k in st)if(k!=='textAlign'&&k!=='marginLeft')e.style[k]=st[k];e.textContent=t;return e}
+  addBuf(w,ops){
+    const el=w.el;let any=false;
+    const turn=()=>{if(!w.turn||!w.turn.isConnected){w.turn=h('div',{class:'turn'});el.append(w.turn);w.line=null}return w.turn};
+    const line=()=>{const t=turn();if(!w.line){w.line=h('div',{class:'ln e'});t.append(w.line)}return w.line};
+    for(const o of ops){
+      if(o.clear!==undefined){if(w===this.main)this.stash(el);el.replaceChildren();w.turn=w.line=null;any=true}
+      else if(o.t!==undefined){any=true;const p=o.t.split('\n');for(let i=0;i<p.length;i++){if(i){line();w.line=null}if(p[i]){const L=line();L.classList.remove('e');const st=w.st&&w.st[o.s];if(st){if(st.textAlign)L.style.textAlign=st.textAlign;if(st.marginLeft)L.style.marginLeft=st.marginLeft}L.append(this.span(w,p[i],o.s,o.l))}}
+        if(w===this.main&&this.words.size<6000)for(const x of o.t.toLowerCase().match(/[a-z][a-z'-]{3,}/g)||[]){this.words.delete(x);this.words.add(x)}}
+      else if(o.img!==undefined){any=true;const L=line();L.classList.remove('e');const im=h('img',{class:'im'+(o.al===4?' l':o.al===5?' r':''),alt:'Görsel '+o.img,decoding:'async',width:String(o.w),height:String(o.h),style:`aspect-ratio:${o.w}/${o.h};height:auto;width:${o.w}px`});if(o.l)im.dataset.l=o.l;this.url(o.img).then(u=>{if(u)im.src=u});L.append(im)}
+      else if(o.fb){line().append(h('div',{class:'fb'}))}
+    }
+    if(w===this.main){let n=el.childElementCount;if(n>60||el.querySelectorAll('.ln').length>MAXLN){while(el.childElementCount>12&&(el.childElementCount>60||el.querySelectorAll('.ln').length>MAXLN)){this.keep(el.firstChild.innerText);el.firstChild.remove()}}}
+    else while(el.childElementCount>30)el.firstChild.remove();
+    return any;
+  }
+  stash(el){if(el.childElementCount)this.keep(el.innerText)}
+  keep(t){if(!t||!t.trim())return;this.log.push(t);this.logN=(this.logN||0)+t.length;while(this.logN>2e6&&this.log.length>1)this.logN-=this.log.shift().length}
+  drawGrid(w,g){
+    const f=document.createDocumentFragment();
+    if(w.flow){ // status bars: reflow the columns as chips instead of cutting them off
+      for(const r of g){const d=h('div',{class:'fl'});let any=false;for(const o of r){const p=o.t.split(/\s{2,}/);p.forEach((t,i)=>{if(i||!d.lastChild||o.l)d.append(h('span',{class:'sg'}));if(t.trim()){any=true;d.lastChild?.append(this.span(w,t,o.s,o.l))}})}[...d.children].forEach(x=>x.textContent.trim()||x.remove());if(any)f.append(d)}
+    }else g.forEach((r,i)=>{if(i)f.append('\n');for(const o of r)f.append(this.span(w,o.t,o.s,o.l))});
+    w.el.replaceChildren(f);
+  }
+  tapGrid(w,e){if(!this.req.find(r=>r.id===w.id&&r.mouse))return;const r=w.el.getBoundingClientRect();this.mark();this.send({k:'mouse',id:w.id,x:Math.floor((e.clientX-r.left)/r.width*w.x.cols),y:Math.floor((e.clientY-r.top)/r.height*w.x.rows)})}
+  tap(w,e){if(this.panned){this.panned=false;return}const r=w.cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*w.x.w),y=Math.floor((e.clientY-r.top)/r.height*w.x.h);
+    const p=h('i',{class:'rip',style:`left:${e.clientX}px;top:${e.clientY}px`});$.append(p);setTimeout(()=>p.remove(),350);
+    if(this.req.find(q=>q.id===w.id&&q.mouse)){this.mark();this.busy(true);this.send({k:'mouse',id:w.id,x,y})}else if(this.charW)this.char(' ')}
+  // ---- graphics: newest frame wins, bitmaps cached at draw size, partial frames show while pictures load
+  sizeGfx(w,k){const x=w.x,q=Math.max(.4,Math.min(2,k*Math.min(3,devicePixelRatio))),W=Math.max(1,Math.round(x.w*q)),H=Math.max(1,Math.round(x.h*q));if(Math.abs(w.cv.width-W)>W*.06||Math.abs(w.cv.height-H)>H*.06){w.nq=[W,H,q];w.stale=true;if(w.frame.length||!w.cv._i){w.cv._i=1;this.paint(w)}}}
+  addGfx(w,ops){for(const o of ops){if(o[0]==='f'&&o[2]<=0&&o[3]<=0&&o[2]+o[4]>=w.x.w&&o[3]+o[5]>=w.x.h){w.ops=[];w.frame=[];w.stale=true}w.ops.push(o);w.frame.push(o)}if(w.frame.length>6000)w.frame.splice(0,w.frame.length-6000);this.paint(w)}
+  async paint(w){
+    if(w.painting){w.again=true;return}w.painting=true;
+    try{do{w.again=false;const all=w.stale,ops=all?w.frame.slice():w.ops;w.ops=[];w.stale=false;if(w.nq){[w.cv.width,w.cv.height,w.q]=w.nq;w.nq=null}const q=w.q||1;
+      const jobs=ops.map(o=>o[0]==='i'?this.bitmap(o[1],o[4]*q,o[5]*q):null),wait=jobs.filter(j=>j&&j.then);
+      if(wait.length){const done=Promise.all(wait);if(await Promise.race([done.then(()=>1),new Promise(r=>setTimeout(r,140))])!==1){this.load.classList.add('on');done.then(()=>{this.load.classList.remove('on');w.stale=true;this.paint(w)})}}
+      if(w.again&&w.stale)continue;this.draw(w,ops,q)}while(w.again||w.ops.length||w.stale)}finally{w.painting=false}
+  }
+  draw(w,ops,x){const c=w.ctx,bk=cfg.black;c.imageSmoothingQuality='high';for(const o of ops){if(o[0]==='f'){let v=o[1]&0xffffff;if(bk&&(v>>16)<0x3a&&(v>>8&255)<0x3a&&(v&255)<0x3a)v=0;c.fillStyle='#'+v.toString(16).padStart(6,'0');c.fillRect(o[2]*x,o[3]*x,o[4]*x,o[5]*x)}else{const b=this.bmp.get(this.bk(o[1],o[4]*x,o[5]*x));if(b&&!b.then)try{c.drawImage(b,o[2]*x,o[3]*x,o[4]*x,o[5]*x)}catch{}}}}
+  bk(n,w,hh){return n+':'+Math.max(1,Math.ceil(w))+':'+Math.max(1,Math.ceil(hh))}
+  async blob(n){const o=this.ov.get(n);if(o)return o.blob;const e=this.pict.get(n);return e?this.src.blob(e[3],e[4],mime(e[2])):null}
+  async url(n){if(this.urls.has(n))return this.urls.get(n);const b=await this.blob(n).catch(()=>null);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(n,u);if(this.urls.size>160){const k=this.urls.keys().next().value;URL.revokeObjectURL(this.urls.get(k));this.urls.delete(k)}return u}
+  bitmap(n,w,hh){
+    const k=this.bk(n,w,hh),c=this.bmp.get(k);if(c){this.bmp.delete(k);this.bmp.set(k,c);return c}w=Math.max(1,Math.ceil(w));hh=Math.max(1,Math.ceil(hh));
+    const p=(async()=>{const b=await this.blob(n);if(!b){this.bmp.set(k,{});return null}const i=await createImageBitmap(b,{resizeWidth:w,resizeHeight:hh,resizeQuality:'medium'});this.bmp.set(k,i);this.bmpB+=w*hh*4;
+      if(this.bmpB>cfg.cache*1048576)for(const[o,v]of this.bmp){if(this.bmpB<=cfg.cache*943718||this.bmp.size<40)break;if(v.then)continue;this.bmp.delete(o);this.bmpB-=(v.width||0)*(v.height||0)*4}return i})().catch(e=>{console.warn('image',n,e);this.bmp.set(k,{});return null});
+    this.bmp.set(k,p);return p;
+  }
+  async sound([op,ch,a,b,c]){
+    const C=this.chan.get(ch)||{v:1};this.chan.set(ch,C);
+    if(op==='vol'){C.v=Math.min(1,a);if(C.a)C.a.volume=C.v;if(c)this.send({k:'vol',v:c})}else if(op==='stop'){C.a?.pause();C.a=null}else if(op==='pause')C.a?.pause();else if(op==='unpause')C.a?.play().catch(()=>{});
+    else if(op==='play'){C.a?.pause();const e=this.sndx.get(a);if(!e)return;const u=URL.createObjectURL(await this.src.blob(e[3],e[4],mime(e[2])));const au=C.a=new Audio(u);au.volume=C.v;let n=b<0?Infinity:b;au.onended=()=>{if(--n>0)au.play();else{URL.revokeObjectURL(u);if(c)this.send({k:'sound',snd:a,v:c})}};au.play().catch(()=>{})}
+  }
+}
+export function playBack(){if(!cur)return false;const keep=()=>{history.pushState({play:1},'');return true};if(closeTop())return keep();if(cur.pk){cur.pk._shut();return keep()}if(cur.fs){cur.full(false);return keep()}cur.stop();return true}
