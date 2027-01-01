@@ -1,5 +1,5 @@
 import {h,I,ib,btn,toast,sheet,ask,input,pick,closeTop,drag,tr} from './ui.js';
-import {cfg,saveCfg,source,entries,put,del,get,TB} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii,isTQ} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {slash,chips} from './slash.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
+import {cfg,saveCfg,source,entries,put,del,get,TB,all} from './store.js';import {mime} from './blorb.js';import {Keyboard} from './kbd.js';import {DIRS,ascii,isTQ} from './cmds.js';import {packs,openPack,manage} from './addon.js';import {View3D,label} from './view3d.js';import {slash,chips} from './slash.js';import {Hud} from './hud3d.js';import {build,reset} from './map3d.js';import {names} from './names.js';import {imgSizes} from './store.js';import {saves,list as saveList} from './saves.js';import {loadTools,toolIcon,editTools} from './tools.js';
 const $=document.getElementById('play');const MAXLN=300;
 const lines=t=>t?[...t.querySelectorAll('.ln')].map(x=>x.textContent).join('\n'):'',pl_=p=>p.pl||'';
 const sign=(w,extra)=>{let h=w.frame.length;for(const o of w.frame)for(let i=1;i<o.length;i++)h=(h*31+(o[i]|0))|0;for(let i=0;i<extra.length;i++)h=(h*31+extra.charCodeAt(i))|0;return h||1};
@@ -8,8 +8,11 @@ export async function play(g,o={}){if(cur)cur.stop();reset();cur=new Player(g);c
 const SHAPE={wide:[1280,880],tall:[1040,1120],big:[1600,1000]};
 class Player{
   constructor(g){this.g=g;this.w=new Map();this.req=[];this.hist=[];this.hp=0;this.log=[];this.words=new Set();this.bmp=new Map();this.bmpB=0;this.urls=new Map();this.pend=new Map();this.keyq=[];this.z={k:1,x:0,y:0}}
+  // small helper games (an unlock file, a character pack) write data files for the big one, as if they sat in the same folder
+  async folder(){const g=this.g,own=new Map(await entries('files',g.id));
+    for(const o of await all('games'))if(o.id!==g.id&&o.size<30e6&&o.size<g.size/4)for(const[n,f]of await entries('files',o.id)){if(!n.endsWith('.glkdata')||!f.d?.length||(own.get(n)?.t||0)>=f.t)continue;const c={d:f.d,t:f.t};own.set(n,c);await put('files',[g.id,n],c)}}
   async start(){
-    const g=this.g;this.src=await source(g);const files=await entries('files',g.id);this.ov=new Map(await entries('ov',g.id));
+    const g=this.g;this.src=await source(g);await this.folder();const files=await entries('files',g.id);this.ov=new Map(await entries('ov',g.id));
     const ovImg={};for(const[n,o]of this.ov)ovImg[n]=[o.w,o.h];this.pict=new Map(g.idx.res.filter(e=>e[0]==='Pict').map(e=>[e[1],e]));this.sndx=new Map(g.idx.res.filter(e=>e[0]==='Snd ').map(e=>[e[1],e]));this.chan=new Map();
     const[texts,story,dims]=await Promise.all([get('meta','txt:'+g.id),get('meta','story:'+g.id),imgSizes(g,this.src)]);this.nm=new Map();this.l3=(await get('meta','v3:'+g.id))||{it:{},at:{}};this.p3=(await get('meta','v3p:'+g.id))||new Map();this.c3=new Map();this.tools=await loadTools(g);this.packs=await packs(g);
     this.ui();if(!history.state?.play)history.pushState({play:1},'');
@@ -198,6 +201,8 @@ class Player{
   doLoad(n){const b=n.replace(/\.glksave$/,'');if(!this.inp.disabled)return this.auto(b,'restore');const k=this.menuFind(/^\s*>?\s*(restore|load)\b.*(save|game)/i);if(k!==null){this.auto(b);return k?this.menuGo(k):this.char('enter')}this.toLoad=n;toast('It loads as soon as the game accepts commands')}
   async saves(){await this.flushFiles();const can=!this.inp.disabled;saves(this.g,{auto:k=>{const g=this.g;this.stop();play(g,{slot:k})},load:n=>this.doLoad(n),save:can&&(async n=>{this.auto(n,'save')}),name:this.newName(),renamed:(a,b,f)=>this.wk.postMessage({t:'files',del:a,add:b,d:f?.d})})}
   // the supporter key question: typed in once on the home screen, answered here
+  // the game reads a newly accepted password only at a new game or when told to look again
+  recheck(){const t=this.main?.turn;if(!t||this.rck===t||!/donators password successfully updated/i.test(t.textContent))return false;this.rck=t;toast('Password accepted, checking it now');this.submit('update donators file');return true}
   askKey(L,C){const k=this.g.key;if(!k||!this.main||this.keyN>=2||L&&this.inp.value)return false;const t=(this.main.turn?.innerText||'').slice(-700),re=this.g.keyOn?new RegExp(this.g.keyOn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):/seven.digit number|7.digit number|(password|subscriber|supporter|donator|unlock|access)[^\n]{0,60}(key|code|password|enter|type)|(enter|type|what is)[^\n]{0,80}(password|key\b(?! to)|code)/i;if(!re.test(t)||/password successfully/i.test(t)||/press (any|a) key|not recognised|not understood/i.test(t.slice(-160)))return false;this.keyN=(this.keyN||0)+1;toast('Key filled in');if(L){this.submit(k)}else{this.keyq=[...k,'enter'];this.char(this.keyq.shift())}return true}
   async prompt(m){
     if(m.usage===1){if(m.mode!==2)await this.saveMeta();if(this.ans){const n=this.ans;this.ans=null;clearTimeout(this.at);if(m.mode===2)await this.loaded(n);this.wk.postMessage({t:'prompt',name:n});toast(m.mode===2?'Loaded':'Saved');return}
@@ -217,7 +222,7 @@ class Player{
     this.bar.hidden=!!C;this.cont.hidden=!C;if(L&&L.line.init&&!this.inp.value)this.inp.value=L.line.init;this.undoB.disabled=m.rw<2;
     if(C&&this.keyq.length)this.char(this.keyq.shift());else if(L)this.keyq=[];
     if(this.toLoad&&(L||this.menuFind(/^\s*>?\s*(restore|load)\b.*(save|game)/i)!==null)){const n=this.toLoad;this.toLoad=null;this.doLoad(n);return}
-    if((L||C&&!this.keyq.length)&&this.askKey(L,C))return;
+    if((L||C&&!this.keyq.length)&&this.askKey(L,C))return;if(L&&this.recheck())return;
     this.prompts();
     if(L&&matchMedia('(pointer:fine)').matches)this.inp.focus({preventScroll:true});
     if(L&&this.hud?.want)this.hud.listed(this.main?.turn?.innerText||'');
