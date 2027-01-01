@@ -42,3 +42,7 @@ No game files are in this repository. `android/treatbite.jks` is a fixed key so 
 - The running game is saved continuously: if Android closes the app, it reopens exactly where you were. Three rolling autosaves are listed with the saves.
 - A foreground service keeps an open game alive in the background.
 - Pictures are swapped only when the whole new frame is ready. Previews in the editor are decoded natively and cached.
+
+## New in 2.3
+
+- First-person view: furniture is recognised by name and shown as real 3D models (throne, chest, bed, wardrobe, tank, table and more) in the colours of the game's picture. Other items and people are cut out of their background.

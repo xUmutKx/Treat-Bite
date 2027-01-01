@@ -1,6 +1,6 @@
 // Rebuilds the rooms around the player from the map the game itself draws:
 // touching square tiles = rooms, a see-through overlay with solid edges = walls with door gaps.
-import {doors,role,portrait} from './names.js';
+import {doors,role,portrait} from './names.js';import {cutout} from './cutout.js';import {model,palette} from './models.js';
 let info=new Map(),cut=new Map(),seenP=new Map();export const reset=()=>{info=new Map();cut=new Map();seenP=new Map()};
 async function look(n,bitmapOf){ // pixel facts about one picture
   if(info.has(n))return info.get(n);const p=(async()=>{const b=await bitmapOf(n).catch(()=>null);if(!b)return{none:1};const N=64,bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,128,128);bm.close();
@@ -9,10 +9,7 @@ async function look(n,bitmapOf){ // pixel facts about one picture
     const mid=avg(26,38,26,38),e={n:avg(29,35,0,2),s:avg(29,35,N-2,N),w:avg(0,2,29,35),e:avg(N-2,N,29,35)},cor=(avg(0,2,0,2)+avg(N-2,N,0,2)+avg(0,2,N-2,N)+avg(N-2,N,N-2,N))/4;let r=0,g=0,bl=0,k=0;for(let i=0;i<N;i++)for(const[u,v]of[[i,1],[i,N-2],[1,i],[N-2,i]]){const o=(v*N+u)*4;if(d[o+3]>200){r+=d[o];g+=d[o+1];bl+=d[o+2];k++}}
     return{cv:c,solid:op>N*N*.94,mid,edge:e,cor,col:k?[r/k,g/k,bl/k]:[110,110,116],frame:mid<.08&&k>24}})();info.set(n,p);return p}
 // cut plain backgrounds off item icons so they stand in the room
-export async function sprite(n,bitmapOf){if(cut.has(n))return cut.get(n);const p=(async()=>{const b=await bitmapOf(n).catch(()=>null);if(!b)return null;const bm=await createImageBitmap(b),k=Math.min(1,256/Math.max(bm.width,bm.height)),W=Math.max(1,bm.width*k|0),H=Math.max(1,bm.height*k|0),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);bm.close();const im=x.getImageData(0,0,W,H),d=im.data,seen=new Uint8Array(W*H),st=[];let gone=0;
-    const T=34;for(let i=0;i<W;i++)st.push([i,0,-1],[i,H-1,-1]);for(let i=0;i<H;i++)st.push([0,i,-1],[W-1,i,-1]);
-    while(st.length){const[u,v,f]=st.pop();if(u<0||v<0||u>=W||v>=H)continue;const i=v*W+u;if(seen[i])continue;const o=i*4;if(f>=0&&d[f*4+3]>20&&Math.abs(d[o]-d[f*4])+Math.abs(d[o+1]-d[f*4+1])+Math.abs(d[o+2]-d[f*4+2])>T)continue;seen[i]=1;gone++;st.push([u+1,v,i],[u-1,v,i],[u,v+1,i],[u,v-1,i])}
-    if(gone>W*H*.06&&gone<W*H*.9){for(let i=0;i<seen.length;i++)if(seen[i])d[i*4+3]=0;x.putImageData(im,0,0)}return c})();cut.set(n,p);return p}
+export async function sprite(n,bitmapOf){if(cut.has(n))return cut.get(n);const p=(async()=>{const b=await bitmapOf(n).catch(()=>null);return b?cutout(b):null})();cut.set(n,p);return p}
 export function lattice(ops){ // the biggest block of touching equal squares
   const by=new Map();ops.forEach((o,i)=>{if(o[0]==='i'&&o[4]===o[5]&&o[4]>24){const m=by.get(o[4])||by.set(o[4],new Map()).get(o[4]),k=o[2]+','+o[3];(m.get(k)||m.set(k,[]).get(k)).push([o[1],i])}});let best=null,bn=5;
   for(const[s,m]of by){let n=0;for(const k of m.keys()){const[x,y]=k.split(',').map(Number);if(m.has((x+s)+','+y))n++;if(m.has(x+','+(y+s)))n++}if(n>bn){bn=n;best={s,m}}}return best}
@@ -32,8 +29,8 @@ export async function build(w,text,bitmapOf,fig,nm=new Map(),look3={it:{},at:{}}
   // furniture stands against closed walls, small things lie in the corners, nothing blocks a doorway
   const side={n:[0,-.37],e:[.37,0],s:[0,.37],w:[-.37,0]},big=['n','e','w','s'].filter(d=>!c0.open[d]).map(d=>side[d]).concat([[-.33,-.33],[.33,-.33],[.33,.33],[-.33,.33]]),small=[[-.24,-.3],[.24,-.3],[.3,.2],[-.3,.2],[-.12,-.2],[.14,-.18],[.3,-.05],[-.3,-.05],[.15,.3],[-.15,.3]];
   const it=slots(ops,s,N).slice(0,10),said=/You can see ([^.]*?) here/i.exec(text.replace(/\s+/g,' '))?.[1]?.split(/, and |, | and /)||[];
-  const made=await Promise.all(it.map(async(o,i)=>{const key='i'+o.n,n=N(o.n)||(said.length===it.length?said[i].replace(/^(an?|the|some) /,''):''),r={...role(n),...look3.it[key]};return{key,name:n,num:o.n,slot:o,...r,tex:await pic(key)||await sprite(o.n,bitmapOf)}}));
-  for(const q of made){if(!q.tex)continue;const p=spot(q.key)||(q.shape==='solid'||q.shape==='wall'?big.shift():small.shift())||[0,-.2];q.x=p[0];q.y=p[1];sprites.push(q)}
+  const made=await Promise.all(it.map(async(o,i)=>{const key='i'+o.n,n=N(o.n)||(said.length===it.length?said[i].replace(/^(an?|the|some) /,''):''),r={...role(n),...look3.it[key]};return{key,name:n,num:o.n,slot:o,...r,tex:await pic(key)||await sprite(o.n,bitmapOf),own:!!(await pic(key))}}));
+  for(const q of made){if(!q.tex)continue;const mo=model(q.name);if(mo&&!q.own){q.model=mo;q.pal=palette(q.tex)}if(q.shape==='solid'&&!(q.model))q.shape='stand';const p=spot(q.key)||(q.model||q.shape==='solid'||q.shape==='wall'?big.shift():small.shift())||[0,-.2];q.x=p[0];q.y=p[1];sprites.push(q)}
   // people next door stand just past the doorway
   const re=/To the (north|east|south|west) you can see:?\s*\n?\s*([^\n]+)/gi;let q;while(q=re.exec(text)){const d=D[q[1][0].toLowerCase()],l=q[2].split(/, and |, | and /).slice(0,3);for(let i=0;i<l.length;i++){const t=l[i].trim();if(!t)continue;const nn=t.replace(/\s*\(.*/,''),key='p:'+nn.toLowerCase(),pn=portrait(nm,t),r={shape:'stand',h:.5,...look3.it[key]},own=await pic(key)||(pn?await sprite(pn,bitmapOf):null),off=(i-(l.length-1)/2)*.24;sprites.push({key,name:nn,person:1,...r,x:d[0]*.8+d[1]*off,y:d[1]*.8+d[0]*off,fixed:1,tex:own||fig(t)})}}
   return{key:c0.sig+'|'+gx+','+gy+'|'+[...cells.keys()].sort().join(),room:rm,roomName:N(rm),cells,sprites,mini:{x:x0+gx*s,y:y0+gy*s,s},rect:[x0,y0,x1-x0,y1-y0]}}

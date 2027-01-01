@@ -1,5 +1,5 @@
 // First-person 2.5D room view (WebGL). World: one unit per room, the player stands in room (0,0).
-import {h,I,ib} from './ui.js';
+import {h,I,ib} from './ui.js';import {emit} from './models.js';
 const VS='attribute vec3 p;attribute vec2 t;attribute float s;uniform mat4 m;varying vec2 v;varying float c,d;void main(){gl_Position=m*vec4(p,1.);v=t;c=s;d=gl_Position.w;}',FS='precision mediump float;varying vec2 v;varying float c,d;uniform sampler2D x;uniform vec3 f;void main(){vec4 q=texture2D(x,v);if(q.a<.08)discard;float k=clamp(1.15-d*.3,.12,1.);gl_FragColor=vec4(mix(f,q.rgb*c,k),q.a);}';
 const DX={n:0,e:1,s:0,w:-1},DY={n:-1,e:0,s:1,w:0},ORD=['n','e','s','w'],HT=.66,FOV=1.25;
 const wallTex=new Map();
@@ -58,6 +58,8 @@ export class View3D{
     for(const[t,v]of this.q)this.flush(t,v);
     const fx=sy,fz=-cy;this.hits=[];const sp=sc.sprites.filter(s=>s.shape!=='hide'||this.editing).map(s=>({s,d:(s.x-ex)*fx+(s.y-ez)*fz})).filter(o=>o.d>.1).sort((p,q)=>q.d-p.d);
     for(const{s,d}of sp){const H=s.h||.3,W=Math.min(.7,H*s.tex.width/s.tex.height),b=s.b||0,X=s.x,Z=s.y,sel=s===this.sel?1.6:1;this.q=new Map();
+      if(s.shape!=='hide'||this.editing)this.shade(X,Z,Math.min(.34,(s.model&&s.shape==='solid'?H*1.1:W)*.62));this.q=new Map();
+      if(s.model&&s.shape==='solid'){let nx=-X,nz=-Z;if(Math.abs(nx)>Math.abs(nz)*.8)nx=Math.sign(nx),nz=0;else nx=0,nz=Math.sign(nz)||1;emit(s.model,s.pal,X,Z,H,nx,nz,(t,[A,B,C,E],k)=>Q(t,A,B,C,E,k*sel));let last=null;for(const[t,v]of this.q)this.flush(t,v);const W2=H*1.05,px=((s.x-ex)*cy+(s.y-ez)*sy)*a/d,k=f/d;this.hits.push({s,l:px-W2/2*a/d,r:px+W2/2*a/d,t:(H*1.05-ey)*k,b:-ey*k});continue}
       if(s.shape==='flat')Q(s.tex,[X-cy*W/2-fx*H/2,.006,Z-sy*W/2-fz*H/2],[X+cy*W/2-fx*H/2,.006,Z+sy*W/2-fz*H/2],[X+cy*W/2+fx*H/2,.006,Z+sy*W/2+fz*H/2],[X-cy*W/2+fx*H/2,.006,Z-sy*W/2+fz*H/2],sel);
       else if(s.shape==='solid'||s.shape==='wall'){ // the cut-out picture stacked in depth, so it has real sides
         let nx=-X,nz=-Z;if(Math.abs(nx)>Math.abs(nz)*1.25)nx=Math.sign(nx),nz=0;else if(Math.abs(nz)>Math.abs(nx)*1.25)nz=Math.sign(nz),nx=0;const l=Math.hypot(nx,nz)||1;nx=nx/l||0;nz=nz/l||(l===1&&!nx?1:0);const rx=nz,rz=-nx,N=s.shape==='wall'?2:12,T=s.shape==='wall'?.015:Math.min(.13,W*.45);let cx=X,cz=Z,lo=b;if(s.shape==='wall'){lo=.22;if(nx)cx=-nx*.47;if(nz&&!nx)cz=-nz*.47}
@@ -65,6 +67,8 @@ export class View3D{
       else Q(s.tex,[X-cy*W/2,b,Z-sy*W/2],[X+cy*W/2,b,Z+sy*W/2],[X+cy*W/2,b+H,Z+sy*W/2],[X-cy*W/2,b+H,Z-sy*W/2],1.05*sel);
       this.flush(s.tex,this.q.get(s.tex));const px=((s.x-ex)*cy+(s.y-ez)*sy)*a/d,k=f/d,y0=s.shape==='wall'?.22:b,y1=s.shape==='flat'?.06:y0+H;this.hits.push({s,l:px-W/2*a/d,r:px+W/2*a/d,t:(y1-ey)*k,b:(y0-ey)*k-(s.shape==='flat'?.06:0)})}
   }
+  // soft contact shadow
+  shade(x,z,r){if(!this.sh){const c=this.sh=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,64,64)}this.q=new Map();this.quad(this.sh,[[x-r,.004,z+r,0,1],[x+r,.004,z+r,1,1],[x+r,.004,z-r,1,0],[x-r,.004,z-r,0,0]],1);this.gl.depthMask(false);this.flush(this.sh,this.q.get(this.sh));this.gl.depthMask(true)}
   flush(t,v){const g=this.gl,n=v.length/2,d=new Float32Array(n*36);let o=0;for(let i=0;i<n;i++){const q=v[i*2],s=v[i*2+1];for(const j of[0,1,2,0,2,3]){const p=q[j];d[o++]=p[0];d[o++]=p[1];d[o++]=p[2];d[o++]=p[3];d[o++]=p[4];d[o++]=s}}g.bindTexture(g.TEXTURE_2D,this.tex(t));g.bindBuffer(g.ARRAY_BUFFER,this.b);g.bufferData(g.ARRAY_BUFFER,d,g.STREAM_DRAW);g.drawArrays(g.TRIANGLES,0,n*6)}
   tap(e){const r=this.cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2;for(const q of(this.hits||[]).slice().reverse())if(q.s.tap&&x>q.l&&x<q.r&&y<q.t&&y>q.b){q.s.tap();return}
     const c=this.cam,a=Math.atan(x*c.asp/c.f),yw=this.yaw+a,dx=Math.sin(yw),dz=-Math.cos(yw);// where does this line of sight leave the room?
