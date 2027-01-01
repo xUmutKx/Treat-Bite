@@ -119,7 +119,7 @@ class Player{
     drag(this.pad,this.pad.firstChild,'padPos',[3,40])}
   togglePad(){this.pad.hidden=!this.pad.hidden;this.placeFloat()}
   placeFloat(){this.pad._place?.();this.tb._place?.()}
-  drawTools(lazy){if(!cfg.noRow){cfg.noRow=1;cfg.toolPos='off';saveCfg()}const key=JSON.stringify([cfg.toolPos,cfg.toolLbl,cfg.toolSize]);if(lazy&&key===this.tk)return;this.tk=key;const t=this.tb,fl=cfg.toolPos==='float';t.className='tools'+(fl?' fl':'')+(cfg.toolLbl?' lbl':'')+' '+(cfg.toolSize||'m');t.hidden=!this.tools.length||cfg.toolPos==='off';
+  drawTools(lazy){if(cfg.noRow!==2){if(cfg.noRow===1&&cfg.toolPos==='off')cfg.toolPos='bar';cfg.noRow=2;saveCfg()}const key=JSON.stringify([cfg.toolPos,cfg.toolLbl,cfg.toolSize]);if(lazy&&key===this.tk)return;this.tk=key;const t=this.tb,fl=cfg.toolPos==='float';t.className='tools'+(fl?' fl':'')+(cfg.toolLbl?' lbl':'')+' '+(cfg.toolSize||'m');t.hidden=!this.tools.length||cfg.toolPos==='off';
     const mk=(b,i)=>{let lp;const e=h('button',{'aria-label':b.l,title:b.d||b.l,onclick:()=>{if(!e._lp)this.quick(b.c);e._lp=0}},toolIcon(b,n=>this.url(n)),h('span',{},b.l));e.addEventListener('pointerdown',()=>{e._lp=0;lp=setTimeout(()=>{e._lp=1;this.editTools(i)},550)});for(const x of['pointerup','pointerleave','pointercancel','pointermove'])e.addEventListener(x,ev=>{if(x!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(lp)});e.oncontextmenu=ev=>ev.preventDefault();return e};
     const row=h('div',{class:'tr'},...this.tools.map(mk));t.replaceChildren(...(fl?[h('div',{class:'hd'}),row]:[row]));t.style.left=t.style.top='';t._place=null;if(fl)drag(t,t.firstChild,'toolXY',[2,60])}
   editTools(i){editTools(this.g,this.tools,i,n=>this.url(n),t=>{this.tools=t;this.drawTools()})}
