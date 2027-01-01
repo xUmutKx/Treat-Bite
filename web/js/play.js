@@ -133,10 +133,11 @@ class Player{
   repaint(){for(const w of this.w.values())if(w.type===5){w.stale=true;this.paint(w)}}
   history(){const t=h('div',{class:'hist'});t.textContent=[...this.log,this.main?this.main.el.innerText:''].join('\n').slice(-400000)||tr('No text yet.');const s=sheet('Transcript',t);s.el.scrollTop=s.el.scrollHeight}
   // ---- input
+  names(){const k=this.g?.names||'';if(k!==this.nk){this.nk=k;this.nl=k.split('\n').map(l=>l.split('=').map(x=>x.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))).filter(x=>x[0]&&x[1])}return this.nl||[]}
   submit(c){
     if(c===undefined&&this.inp.value.trim()==='/key'){this.inp.value='';return this.useKey()}
     if(c===undefined&&this.inp.value.startsWith('/'))this.inp.value=this.inp.value.slice(1);
-    const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();
+    const w=this.req.find(r=>r.line);if(!w)return;let t=c??this.inp.value;if(c===undefined&&cfg.tr)t=ascii(t);t=t.trim();for(const[a,b]of this.names())t=t.replace(new RegExp('\\b'+b+'\\b','gi'),a.replace(/\\/g,''));
     const pk=(this.packs||[]).find(k=>(k.words||[]).includes(t.toLowerCase()));if(pk){this.inp.value='';this.addon(pk);return}
     if(t){if(this.hist[this.hist.length-1]!==t)this.hist.push(t);this.hp=this.hist.length}const hit=/^(slap|knee|kick)\b/i.exec(t);if(hit&&this.v3)this.hud?.strike(hit[1].toLowerCase());this.mv={n:'n',e:'e',s:'s',w:'w',north:'n',east:'e',south:'s',west:'w'}[t.toLowerCase()]||null;this.inp.value='';this.mark();this.req=[];this.inp.disabled=true;this.busy(true);this.send({k:'line',id:w.id,text:t});
   }
@@ -242,7 +243,7 @@ class Player{
       if(cfg.colors&&fg!==undefined&&fg>=0)o.color=this.vis2(fg);if(q[4]!==undefined)o.fontWeight=q[4]>0?700:q[4]<0?300:400;if(q[5]!==undefined)o.fontStyle=q[5]?'italic':'normal';if(q[3])o.fontSize=Math.max(.7,1+q[3]*.12)+'em';if(q[6]===0)o.fontFamily='"Roboto Mono",monospace';if(w.type===3){if(q[2]===2)o.textAlign='center';else if(q[2]===3)o.textAlign='right';if(q[0])o.marginLeft=Math.min(4,q[0])+'em'}w.st[s]=o}
   }
   vis2(c){if(document.documentElement.dataset.theme==='light'){let r=c>>16&255,g=c>>8&255,b=c&255;const l=(.3*r+.59*g+.11*b)/255;const k=l>.5?.5/l:1;return`rgb(${r*k|0},${g*k|0},${b*k|0})`}let r=c>>16&255,g=c>>8&255,b=c&255;const l=(.3*r+.59*g+.11*b)/255;if(l<.45){const k=l<.03?1:(.45-l)/(1-l)*1.15;r+=(255-r)*k;g+=(255-g)*k;b+=(255-b)*k}return`rgb(${r|0},${g|0},${b|0})`}
-  span(w,t,s,l){const st=w.st&&w.st[s];if(!s&&!l&&!st)return document.createTextNode(t);const e=document.createElement(l?'a':'span');if(s)e.className='s'+s;if(l){e.dataset.l=l;e.setAttribute('role','link')}if(st)for(const k in st)if(k!=='textAlign'&&k!=='marginLeft')e.style[k]=st[k];e.textContent=t;return e}
+  span(w,t,s,l){for(const[a,b]of this.names())t=t.replace(new RegExp('\\b'+a+'\\b','g'),b);const st=w.st&&w.st[s];if(!s&&!l&&!st)return document.createTextNode(t);const e=document.createElement(l?'a':'span');if(s)e.className='s'+s;if(l){e.dataset.l=l;e.setAttribute('role','link')}if(st)for(const k in st)if(k!=='textAlign'&&k!=='marginLeft')e.style[k]=st[k];e.textContent=t;return e}
   addBuf(w,ops){
     const el=w.el;let any=false;
     const turn=()=>{if(!w.turn||!w.turn.isConnected){w.turn=h('div',{class:'turn'});el.append(w.turn);w.line=null}return w.turn};

@@ -17,13 +17,13 @@ function drawLabel(t,o){const c=document.createElement('canvas');c.width=256;c.h
 export async function iconTex(name,text){const s=I(name);s.setAttribute('width','128');s.setAttribute('height','128');s.setAttribute('xmlns','http://www.w3.org/2000/svg');s.setAttribute('style','fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round');const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(s.outerHTML);await im.decode().catch(()=>{});const c=label(text||''),d=document.createElement('canvas');d.width=256;d.height=256;const x=d.getContext('2d');if(text)x.drawImage(c,0,0);x.fillStyle='#000a';x.beginPath();x.arc(128,168,74,0,7);x.fill();x.lineWidth=4;x.strokeStyle='#fff8';x.stroke();try{x.drawImage(im,78,118,100,100)}catch{}return d}
 export class View3D{
   constructor(o){
-    this.o=o;this.yaw=0;this.ty=0;this.off=[0,0];this.cv=h('canvas');this.mm=h('canvas',{class:'mm',width:120,height:120});this.hint=h('div',{class:'vh'});
+    this.o=o;this.pitch=.12;this.yaw=0;this.ty=0;this.off=[0,0];this.cv=h('canvas');this.mm=h('canvas',{class:'mm',width:120,height:120});this.hint=h('div',{class:'vh'});
     this.el=h('div',{class:'v3'},this.cv,this.mm,this.hint,h('div',{class:'vb'},ib('tl','Turn left',()=>this.turn(-1)),ib('u','Forward',()=>this.go(0)),ib('tr','Turn right',()=>this.turn(1))),this.ed=h('div',{class:'ve',hidden:true}),h('div',{class:'vx'},o.save&&(this.eb=ib('tool','Arrange the room',()=>this.arrange())),o.size&&ib('layout','Small or full view',o.size),o.models&&ib('cube','3D furniture or game pictures',o.models),ib('map','Back to the map',o.close)));
     const g=this.gl=this.cv.getContext('webgl',{antialias:true,premultipliedAlpha:false});if(!g)throw Error('3D view is not available on this device');
     const sh=(t,s)=>{const q=g.createShader(t);g.shaderSource(q,s);g.compileShader(q);return q},p=this.p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,VS));g.attachShader(p,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(p);g.useProgram(p);
     this.u={m:g.getUniformLocation(p,'m'),f:g.getUniformLocation(p,'f'),o:g.getUniformLocation(p,'o')};this.b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.b);[['p',3,0],['t',2,12],['s',1,20]].forEach(([n,k,a])=>{const l=g.getAttribLocation(p,n);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,k,g.FLOAT,false,24,a)});g.enable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA);
     this.tx=new Map();this.sc=null;let s=null,grab=null;
-    this.cv.onpointerdown=e=>{s=[e.clientX,e.clientY,this.ty,0];grab=this.editing?this.at(e):null;if(this.editing){this.sel=grab;this.panel()}this.cv.setPointerCapture(e.pointerId);e.stopPropagation()};this.cv.onpointermove=e=>{if(!s)return;const dx=e.clientX-s[0];s[3]=Math.max(s[3],Math.hypot(dx,e.clientY-s[1]));if(grab&&s[3]>8&&!grab.fixed){const f=this.ground(e);if(f){grab.x=f[0];grab.y=f[1];this.draw()}return}if(s[3]>8){this.ty=this.yaw=s[2]-dx/this.cv.clientWidth*FOV*1.3;this.draw()}};
+    this.cv.onpointerdown=e=>{s=[e.clientX,e.clientY,this.ty,0,this.pitch];grab=this.editing?this.at(e):null;if(this.editing){this.sel=grab;this.panel()}this.cv.setPointerCapture(e.pointerId);e.stopPropagation()};this.cv.onpointermove=e=>{if(!s)return;const dx=e.clientX-s[0];s[3]=Math.max(s[3],Math.hypot(dx,e.clientY-s[1]));if(grab&&s[3]>8&&!grab.fixed){const f=this.ground(e);if(f){grab.x=f[0];grab.y=f[1];this.draw()}return}if(s[3]>8){this.pitch=Math.max(-.35,Math.min(1.3,s[4]-(e.clientY-s[1])/this.cv.clientHeight*2));this.ty=this.yaw=s[2]-dx/this.cv.clientWidth*FOV*1.3;this.draw()}};
     this.cv.onpointerup=e=>{if(!s)return;const m=s[3];s=null;if(grab){if(m>8&&!grab.fixed)this.o.save({key:grab.key,at:[grab.x,grab.y]});grab=null;return}if(this.editing&&m<=8)return;if(m<=8)this.tap(e);else{this.ty=Math.round(this.ty/(Math.PI/2))*Math.PI/2;this.run()}};
     this.ro=new ResizeObserver(()=>this.draw());this.ro.observe(this.el);
   }
@@ -34,8 +34,8 @@ export class View3D{
     const S=[['stand','Stands'],['solid','Solid'],['flat','On the floor'],['wall','On the wall'],['hide','Hidden']],set=(k,v)=>{q[k]=v;o.save({key:q.key,[k]:v});this.panel();this.draw()};
     E.replaceChildren(h('b',{},q.name||'Picture '+q.num),h('div',{class:'row'},...S.map(([k,l])=>h('button',{class:q.shape===k?'on':'',onclick:()=>set('shape',k)},l))),h('div',{class:'row'},h('button',{'aria-label':'Smaller',onclick:()=>set('h',Math.max(.06,q.h*.87))},'−'),h('button',{'aria-label':'Bigger',onclick:()=>set('h',Math.min(.64,q.h*1.15))},'+'),h('button',{onclick:()=>o.picture(q.key)},'Picture'),h('button',{onclick:()=>{o.save({key:q.key,reset:1})}},'Reset'),h('button',{onclick:()=>{this.sel=null;this.panel();this.draw()}},'Done')))}
   ndc(e){const r=this.cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2]}
-  at(e){let[x,y]=this.ndc(e);y-=LIFT;return(this.hits||[]).slice().reverse().find(q=>x>q.l&&x<q.r&&y<q.t&&y>q.b)?.s||null}
-  ground(e){let[x,y]=this.ndc(e);y-=LIFT;const c=this.cam,vy=y/c.f,vx=x*c.asp/c.f;if(vy>-.05)return null;const t=c.ey/-vy,q=v=>Math.max(-.44,Math.min(.44,v));return[q(c.ex+(c.sy+c.cy*vx)*t),q(c.ez+(-c.cy+c.sy*vx)*t)]}
+  at(e){let[x,y]=this.ndc(e);y-=LIFT+this.pitch;return(this.hits||[]).slice().reverse().find(q=>x>q.l&&x<q.r&&y<q.t&&y>q.b)?.s||null}
+  ground(e){let[x,y]=this.ndc(e);y-=LIFT+this.pitch;const c=this.cam,vy=y/c.f,vx=x*c.asp/c.f;if(vy>-.05)return null;const t=c.ey/-vy,q=v=>Math.max(-.44,Math.min(.44,v));return[q(c.ex+(c.sy+c.cy*vx)*t),q(c.ez+(-c.cy+c.sy*vx)*t)]}
   face(){return ORD[((Math.round(this.ty/(Math.PI/2))%4)+4)%4]}
   turn(d){this.ty=(Math.round(this.ty/(Math.PI/2))+d)*Math.PI/2;this.run()}
   go(rel){const d=ORD[((Math.round(this.ty/(Math.PI/2))+rel)%4+4)%4];this.move(d)}
@@ -52,7 +52,7 @@ export class View3D{
     const asp=w/hh,fy=asp>1?FOV/Math.max(1,asp*.8):FOV,f=1/Math.tan(fy/2),n=.03,F=12,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),bk=.36;const ex=this.off[0]-sy*bk,ez=this.off[1]+cy*bk,ey=sc.low?.34:.52;this.cam={ex,ez,ey,cy,sy,f,asp};
     // view: right=(cy,0,sy) forward=(sy,0,-cy)
     const R=[cy,0,sy],D=[sy,0,-cy],a=f/asp,z1=(F+n)/(F-n),z2=-2*F*n/(F-n),e=[ex,ey,ez],dot=(p)=>p[0]*e[0]+p[1]*e[1]+p[2]*e[2];
-    const m=new Float32Array([a*R[0],LIFT*D[0],z1*D[0],D[0],0,f,0,0,a*R[2],LIFT*D[2],z1*D[2],D[2],-a*dot(R),-f*ey-LIFT*dot(D),-z1*dot(D)+z2,-dot(D)]);g.uniformMatrix4fv(this.u.m,false,m);
+    const m=new Float32Array([a*R[0],(LIFT+this.pitch)*D[0],z1*D[0],D[0],0,f,0,0,a*R[2],(LIFT+this.pitch)*D[2],z1*D[2],D[2],-a*dot(R),-f*ey-(LIFT+this.pitch)*dot(D),-z1*dot(D)+z2,-dot(D)]);g.uniformMatrix4fv(this.u.m,false,m);
     this.q=new Map();
     const Q=(t,A,B,C,E,s,u0=0,u1=1,v0=0,v1=1)=>this.quad(t,[[...A,u0,v1],[...B,u1,v1],[...C,u1,v0],[...E,u0,v0]],s);
     for(const[k,c]of sc.cells){const[x,y]=k.split(',').map(Number);if(Math.abs(x)+Math.abs(y)>5)continue;const x0=x-.5,x1=x+.5,z0=y-.5,z3=y+.5;
@@ -82,7 +82,7 @@ export class View3D{
   hit(s){this.hitS=s;this.hitT=performance.now();const f=()=>{this.draw();if(performance.now()-this.hitT<430)requestAnimationFrame(f);else this.hitS=null};f()}
   // name tags over the people in this room
   tags(){for(const s of this.sc.sprites)if(s.person&&!s.far&&!s.tag){s.tag=label(s.name);const t={tag:s.tag};}}
-  tap(e){const r=this.cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2-LIFT;for(const q of(this.hits||[]).slice().reverse())if(q.s.tap&&x>q.l&&x<q.r&&y<q.t&&y>q.b){q.s.tap();return}
+  tap(e){const r=this.cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2-LIFT-this.pitch;for(const q of(this.hits||[]).slice().reverse())if(q.s.tap&&x>q.l&&x<q.r&&y<q.t&&y>q.b){q.s.tap();return}
     const c=this.cam,a=Math.atan(x*c.asp/c.f),yw=this.yaw+a,dx=Math.sin(yw),dz=-Math.cos(yw);// where does this line of sight leave the room?
     const tx=dx>0?(.5-c.ex)/dx:dx<0?(-.5-c.ex)/dx:9,tz=dz>0?(.5-c.ez)/dz:dz<0?(-.5-c.ez)/dz:9;const d=tx<tz?(dx>0?'e':'w'):(dz>0?'s':'n');if(d!==this.face()){this.lookTo(d);this.run()}else this.move(d)}
 }
