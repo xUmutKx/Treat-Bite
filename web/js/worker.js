@@ -68,7 +68,7 @@ async function loadJit(){try{const j=await dbGet('jit:'+gid);if(!j)return null;i
 function keepState(now){clearTimeout(stT);if(now)saveState();else stT=setTimeout(saveState,1500)}
 async function saveState(){ // the whole running game, between turns
   if(!vm||!base||stBusy||vm.quit||marks.length<1)return;if(busy){stT=setTimeout(saveState,800);return}if(!glk.wait||glk.prompt||![...glk.win.values()].some(w=>w.line))return;
-  stBusy=true;const t0=performance.now();try{const d=vm.serialize(),o={v:1,key:skey,t:Date.now(),d,acc:[...(vm.accel||[])],ap:vm.u8.slice(C.AP,C.AP+64),io:[vm.g(C.IOSYS),vm.g(C.IOROCK),vm.g(C.STRTBL)],rng:vm.u8.slice(C.RNG,C.RNG+16),prot:vm.prot,glk:glk.dump(true)};let slot=-1;if(turns-lastSlot>=15||Date.now()-lastAt>=900000){lastSlot=turns;lastAt=Date.now();slotN=((slotN??0)+1)%3;slot=slotN}postMessage({t:'state',ms:performance.now()-t0,slot});await dbPut('run:'+gid,o);if(slot>=0)await dbPut('run:'+gid+':'+slot,o)}catch(e){console.warn('state',e)}stBusy=false;keepJit()}
+  stBusy=true;const t0=performance.now();try{const d=vm.serialize(),o={v:1,key:skey,t:Date.now(),d,acc:[...(vm.accel||[])],ap:vm.u8.slice(C.AP,C.AP+64),io:[vm.g(C.IOSYS),vm.g(C.IOROCK),vm.g(C.STRTBL)],rng:vm.u8.slice(C.RNG,C.RNG+16),prot:vm.prot,glk:glk.dump(true)};let slot=-1;if(!lastAt||turns-lastSlot>=15){lastSlot=turns;lastAt=Date.now();slotN=((slotN??0)+1)%3;slot=slotN}postMessage({t:'state',ms:performance.now()-t0,slot});await dbPut('run:'+gid,o);if(slot>=0)await dbPut('run:'+gid+':'+slot,o)}catch(e){console.warn('state',e)}stBusy=false;keepJit()}
 const dropState=()=>{clearTimeout(stT);return dbDel('run:'+gid).catch(()=>{})};
 onmessage=async({data:m})=>{
   try{switch(m.t){
