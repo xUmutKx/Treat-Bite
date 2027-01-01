@@ -23,12 +23,14 @@
   "ghost": 0,
   "letter": 0,
   "plant": 0,
-  "ferry": 0
+  "ferry": 0,
+  "clues": 0
  },
  "show": {
   "tickets": "Tickets",
   "prizes": "Prizes",
-  "credit": "Credits"
+  "credit": "Credits",
+  "clues": "Clues"
  },
  "rooms": {
   "gate": {
@@ -70,6 +72,17 @@
      "icon": "book",
      "s": "Classes with real rewards",
      "dir": "w"
+    },
+    {
+     "l": "Sleep on the ticket booth bench",
+     "to": "dream",
+     "s": "A strange dream"
+    },
+    {
+     "l": "Open Vesper’s locked trunk",
+     "to": "finale",
+     "need": "clues>=3",
+     "no": "You need three clues: look in your dreams and behind the glass."
     },
     {
      "l": "Leave",
@@ -229,6 +242,10 @@
      "l": "Wave at the late reflection",
      "to": "maze",
      "say": "It waves back. A little too late, a little too long."
+    },
+    {
+     "l": "Open the cracked mirror",
+     "to": "beast"
     },
     {
      "l": "Back to the Midway",
@@ -661,6 +678,101 @@
      "icon": "back"
     }
    ]
+  },
+  "dream": {
+   "t": "Dream: The Endless Midway",
+   "d": "You know you are asleep, because the Midway has no end. Every stall is lit and every stall is empty. Somewhere behind you, organ music plays backwards.\nSomething tall is counting your footsteps.",
+   "c": [
+    {
+     "l": "Follow the music",
+     "to": "dreamclown"
+    },
+    {
+     "l": "Hide under a stall",
+     "to": "dreamclown",
+     "set": "clues+=1",
+     "say": "From the floor you see its feet: too many of them. It drops a brass token."
+    },
+    {
+     "l": "Wake up",
+     "to": "gate"
+    }
+   ],
+   "wall": "#3a1f55",
+   "who": [],
+   "icon": "star"
+  },
+  "dreamclown": {
+   "t": "Dream: The Collector",
+   "d": "A thin ringmaster made of old tickets unfolds from the dark. \"You owe me one night,\" it whispers, and its paper fingers rustle.\nYou can outwit it if you remember its pattern.",
+   "c": [
+    {
+     "l": "Repeat its rhythm",
+     "game": "sequence",
+     "length": 5,
+     "win": "clues+=1",
+     "won": "It crumples into confetti. You wake with a scrap of paper in your hand.",
+     "lost": "It laughs, and you wake up shaking.",
+     "to": "gate"
+    },
+    {
+     "l": "Run",
+     "to": "gate",
+     "say": "You wake up on the bench, heart pounding."
+    }
+   ],
+   "wall": "#55121f",
+   "who": [],
+   "icon": "star"
+  },
+  "beast": {
+   "t": "Behind the Glass",
+   "d": "The cracked mirror swings like a door. Behind it, something large and patient breathes in the dark. Its eyes are two lamps.\nA card on the floor reads: IT ONLY MOVES WHEN YOU BLINK.",
+   "c": [
+    {
+     "l": "Hold its stare",
+     "game": "timing",
+     "zone": 18,
+     "speed": 1.3,
+     "win": "clues+=1",
+     "won": "The lamps go out. A silver key lies where it stood.",
+     "lost": "You blink. It is much closer. You slam the mirror shut.",
+     "to": "maze"
+    },
+    {
+     "l": "Back away",
+     "to": "maze"
+    }
+   ],
+   "wall": "#102a22",
+   "who": [],
+   "icon": "star"
+  },
+  "finale": {
+   "t": "The Ledger",
+   "d": "Inside the trunk is a ledger of every night anyone has owed the Midway. The last page has your name, written tonight.\nMadame Vesper watches you. \"Well? Tear it out, or sign it?\"",
+   "c": [
+    {
+     "l": "Tear out the page",
+     "set": "clues=0",
+     "say": "The organ stops. For the first time, the fairground is quiet. You are free.",
+     "to": "gate"
+    },
+    {
+     "l": "Sign it and take the job",
+     "set": "clues=0",
+     "say": "Vesper hands you a velvet coat with one missing button.",
+     "to": "gate"
+    }
+   ],
+   "wall": "#4a2a12",
+   "who": [
+    {
+     "id": "vesper",
+     "n": "Madame Vesper"
+    }
+   ],
+   "icon": "star"
   }
  }
 }

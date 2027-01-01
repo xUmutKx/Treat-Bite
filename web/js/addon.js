@@ -45,7 +45,7 @@ export async function openPack(g,k,close){
     const cells=new Map([['0,0',await mk(id,{n:!!used.n,e:!!used.e,s:!!used.s,w:!!used.w})]]),D={n:[0,-1,'s'],e:[1,0,'w'],s:[0,1,'n'],w:[-1,0,'e']},sprites=[];
     for(const d in used){const[x,y,b]=D[d];cells.set(x+','+y,await mk(used[d].to,{[b]:true}));sprites.push({x:x*.47,y:y*.47,b:.47,h:.13,tex:label(used[d].l),tap:()=>v3.move(d)})}
     const P=[[-.25,-.27],[.25,-.27],[.27,.1],[-.27,.1],[0,-.33],[.3,.3],[-.3,.3]];let i=0;
-    for(const w of r.who||[]){const[x,y]=P[i++%7],t=await img('npc-'+w.id);sprites.push({x,y,h:t?.52:.5,tex:t||person(w.n)||label(w.n,{fig:1,col:w.col||'#c79bff'}),tap:()=>{const c=ch.find(c=>c.who===w.id);if(c)act(c);else toast(w.say||w.n)}})}
+    for(const w of r.who||[]){const[x,z]=P[i++%7],y=Math.max(z,-.12),t=await img('npc-'+w.id);sprites.push({x,y,h:t?.52:.5,tex:t||person(w.n)||label(w.n,{fig:1,col:w.col||'#c79bff'}),tap:()=>{const c=ch.find(c=>c.who===w.id);if(c)act(c);else toast(w.say||w.n)}})}
     for(const c of ch)if(!ways[c.l]&&!c.who&&!c.exit&&i<7){const[x,y]=P[i++];const pr=propFor(c.l);sprites.push({x,y,h:pr?pr[1]:.27,tex:pr?pr[0]:await iconTex(c.icon||(c.game?'bolt':'star'),c.l),tap:()=>act(c)});if(pr)sprites.push({x,y,b:pr[1]+.01,h:.06,tex:label(c.l),far:1,tap:()=>act(c)})}
     sprites.push(...decor(id,r.t));
     if(!v3){v3=new View3D({move:d=>{const c=used3[d];if(c)act(c);},close:()=>{cfg.v3d=false;saveCfg();draw()}})}used3=used;pic.replaceChildren(v3.el);v3.el.style.cssText='inset:0';v3.scene({key:id,cells,sprites,title:r.t})}
@@ -58,7 +58,7 @@ export async function openPack(g,k,close){
   }
   async function act(c){
     if(c.need&&!test(st.v,c.need)){toast(c.no||'Not possible yet');return}apply(st.v,c.set);let win=true;
-    if(c.game&&GAMES[c.game]){const box=h('div',{class:'gmb'});body.replaceChildren(h('h2',{},c.l.replace(/…$/,'')),box);win=await GAMES[c.game](box,c);apply(st.v,win?c.win:c.lose);st.log=win?c.won||'You win.':c.lost||'You lose.'}
+    if(c.game&&GAMES[c.game]){const box=h('div',{class:'gmb'});if(v3){const o=h('div',{class:'gmo'},h('h2',{},c.l.replace(/…$/,'')),box);pic.append(o);body.replaceChildren();win=0}else body.replaceChildren(h('h2',{},c.l.replace(/…$/,'')),box);win=await GAMES[c.game](box,c);pic.querySelector('.gmo')?.remove();apply(st.v,win?c.win:c.lose);st.log=win?c.won||'You win.':c.lost||'You lose.'}
     else st.log=c.say||'';
     if(c.to&&(win||!c.stay))st.room=c.to;if(c.exit){save();shut();return}draw();
   }

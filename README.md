@@ -24,6 +24,11 @@ Game files are not included: add your own `.gblorb` or `.ulx` with **Add game**.
 cd android && ./build.sh
 ```
 
+## New in 2.5
+
+- The 2.5D view shows the game's own pictures by default; the cube button switches to 3D furniture.
+- New fairground quests with dreams, a creature and an ending. Mini-games play inside the scene.
+
 ## New in 2.4
 
 - 2.5D: furniture sized and placed without overlapping, doors and stairs, neighbouring rooms, warm light and sunset skies.

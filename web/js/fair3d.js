@@ -36,6 +36,6 @@ export function decor(id,title){const s=(id+' '+title).toLowerCase(),a=[],add=(t
  if(!/hall|seminar|glass|ghost|maze/.test(s))for(const y of[-.42,0,.34])add(PROPS.lights(),0,y,.12,.6);
  if(/hall|seminar|class/.test(s)){add(PROPS.board(title),0,-.47,.34,.24);for(const[i,[x,y]]of[[-.3,-.12],[.3,-.12],[-.3,.18],[.3,.18]].entries()){add(person('student '+i,1),x,y+.04,.4);add(PROPS.desk(),x,y-.05,.18)}}
  if(/bumper/.test(s)){add(PROPS.bumper('#3f8fd0'),-.28,-.2,.2);add(PROPS.bumper('#52b56a'),.26,-.3,.2);add(PROPS.bumper('#f0b83c'),.3,.14,.2)}
- if(/carousel/.test(s))add(PROPS.carousel(),0,-.36,.6);if(/wheel/.test(s))add(PROPS.ferris(),0,-.44,.75);if(/big ?top|opening/.test(s))add(PROPS.tent(),0,-.45,.7);if(/gate/.test(s))add(PROPS.booth('TICKETS'),-.3,-.3,.46);
+ if(/carousel/.test(s))add(PROPS.carousel(),0,-.36,.6);if(/wheel/.test(s))add(PROPS.ferris(),0,-.44,.75);if(/big ?top|opening/.test(s))add(PROPS.tent(),0,-.49,.52);if(/gate/.test(s))add(PROPS.booth('TICKETS'),-.3,-.3,.46);
  if(/maze/.test(s))for(const[x,y]of[[-.34,-.3],[0,-.4],[.34,-.3],[-.4,.1],[.4,.1]])add(PROPS.mirror(),x,y,.56);if(/glass/.test(s))for(const[x,y]of[[-.38,-.36],[.38,-.36],[-.4,.14],[.4,.14]])add(PROPS.plant(),x,y,.4);
  return a}
