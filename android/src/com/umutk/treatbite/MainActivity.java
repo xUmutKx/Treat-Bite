@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         // Keeps content clear of the status bar, gesture bar, cut-out and keyboard on every Android version.
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
+                if (immersive) { int b = i.getSystemWindowInsetBottom(); v.setPadding(0, 0, 0, b > v.getHeight() / 5 ? b : 0); return i.consumeSystemWindowInsets(); }
                 v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
                 return i.consumeSystemWindowInsets();
             }

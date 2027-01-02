@@ -55,7 +55,7 @@ function send(i){
   const ev=glk.input(i);if(!ev)return;if(i.k==='line'||i.k==='link'||i.k==='char'||i.k==='mouse')turns++;
   busy=i.k==='timer'?'timer':'turn';glk.deliver(ev);vm.resume(0);go();
 }
-let dirtyBase=true,lastSlot=0,lastAt=0,slotN=null;
+let savedAt=0,dirtyBase=true,lastSlot=0,lastAt=0,slotN=null;
 // ---- small database access of its own: compiled code and the running state outlive the app
 const db=new Promise((ok,no)=>{const r=indexedDB.open('treat-bite',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const meta=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('meta',m),r=f(t.objectStore('meta'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -65,10 +65,10 @@ async function keepJit(){ // called when idle
   if(!vm||vm.hotQ?.length||vm.recs.length<(jit?hidden?60:400:1))return;const k=vm.keep();if(!jit)jit={v:JV,key:skey,n:0};const n=jit.n;jit={...jit,n:n+k.chunks.length,fidx:k.fidx,big:k.big,rows:k.rows,nr:k.nr};
   try{for(let i=0;i<k.chunks.length;i++)await dbPut('jit:'+gid+':'+(n+i),k.chunks[i]);await dbPut('jit:'+gid,jit)}catch(e){console.warn('code cache',e)}}
 async function loadJit(){try{const j=await dbGet('jit:'+gid);if(!j)return null;if(j.v!==JV||j.key!==skey||j.n>60){for(let i=0;i<j.n;i++)await dbDel('jit:'+gid+':'+i);await dbDel('jit:'+gid);return null}const chunks=[];for(let i=0;i<j.n;i++){const c=await dbGet('jit:'+gid+':'+i);if(!c)return null;chunks.push(c)}jit=j;return{...j,chunks}}catch{return null}}
-function keepState(now){clearTimeout(stT);if(now)saveState();else stT=setTimeout(saveState,1500)}
+function keepState(now){clearTimeout(stT);if(now)saveState();else stT=setTimeout(saveState,Math.max(2500,Math.min(12000,savedAt+12000-Date.now())))}
 async function saveState(){ // the whole running game, between turns
   if(!vm||!base||stBusy||vm.quit||marks.length<1)return;if(busy){stT=setTimeout(saveState,800);return}if(!glk.wait||glk.prompt||![...glk.win.values()].some(w=>w.line))return;
-  stBusy=true;const t0=performance.now();try{const d=vm.serialize(),o={v:1,key:skey,t:Date.now(),d,acc:[...(vm.accel||[])],ap:vm.u8.slice(C.AP,C.AP+64),io:[vm.g(C.IOSYS),vm.g(C.IOROCK),vm.g(C.STRTBL)],rng:vm.u8.slice(C.RNG,C.RNG+16),prot:vm.prot,glk:glk.dump(true)};let slot=-1;if(!lastAt||turns-lastSlot>=15){lastSlot=turns;lastAt=Date.now();slotN=((slotN??0)+1)%3;slot=slotN}postMessage({t:'state',ms:performance.now()-t0,slot});await dbPut('run:'+gid,o);if(slot>=0)await dbPut('run:'+gid+':'+slot,o)}catch(e){console.warn('state',e)}stBusy=false;keepJit()}
+  stBusy=true;const t0=performance.now();try{const d=vm.serialize(),o={v:1,key:skey,t:Date.now(),d,acc:[...(vm.accel||[])],ap:vm.u8.slice(C.AP,C.AP+64),io:[vm.g(C.IOSYS),vm.g(C.IOROCK),vm.g(C.STRTBL)],rng:vm.u8.slice(C.RNG,C.RNG+16),prot:vm.prot,glk:glk.dump(true)};let slot=-1;if(!lastAt||turns-lastSlot>=15){lastSlot=turns;lastAt=Date.now();slotN=((slotN??0)+1)%3;slot=slotN}postMessage({t:'state',ms:performance.now()-t0,slot});await dbPut('run:'+gid,o);savedAt=Date.now();if(slot>=0)await dbPut('run:'+gid+':'+slot,o)}catch(e){console.warn('state',e)}stBusy=false;keepJit()}
 const dropState=()=>{clearTimeout(stT);return dbDel('run:'+gid).catch(()=>{})};
 onmessage=async({data:m})=>{
   try{switch(m.t){

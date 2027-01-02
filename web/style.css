@@ -117,7 +117,6 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stage
 
 .chips{flex-direction:column;flex-wrap:nowrap}.cr{display:flex;gap:4px;min-width:0;font:12px/1.35 system-ui,sans-serif}.cr span,.vst .cr span{flex:0 1 auto;min-width:0;max-width:100%;padding:2px 7px;gap:3px;pointer-events:auto}.cr b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr i,.cr em{flex:none}
 .db.mn.nu{grid-template-columns:repeat(3,1fr)}.db.mn.nu button{justify-content:center;text-align:center}.db.mn.nu button:last-child{grid-column:1/-1}
-#play.busy::after,#play:has(.loading.on)::after{content:'';position:fixed;left:50%;top:42%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:4px solid #8884;border-top-color:var(--acc);background:#0006;box-shadow:0 0 0 10px #0006;pointer-events:none;z-index:20;will-change:transform,opacity;animation:vsp .8s linear infinite,vsi .25s .35s both}
 @keyframes vsp{to{transform:rotate(1turn)}}@keyframes vsi{from{opacity:0}to{opacity:1}}
 
 .stx summary{list-style:none;display:inline-flex;align-items:center;gap:8px;padding:3px 10px;border-radius:14px;background:#000c;color:#fff;border:1px solid #fff3;font:12px/1.4 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
@@ -133,3 +132,21 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stage
 .vm.vsc canvas{width:100%;height:100%;object-fit:contain}
 .vst{max-height:44%;overflow-y:auto;overscroll-behavior:contain}.vst .stx[open]{pointer-events:auto}
 .hud.pic .vm.vsc{bottom:auto;height:46%}.hud.pic .vd{max-height:50%}
+.mn button.oc{align-items:stretch;padding:8px;gap:10px;min-height:84px;border-width:2px}.oc img{width:46px;height:96px;object-fit:contain;border-radius:8px;background:#000;flex:none}.oc span{align-self:center}.oc .os{align-self:center;flex:none;font:600 11.5px/1 system-ui,sans-serif;padding:6px 9px;border-radius:12px;border:1px solid #fff4;color:#fff9}
+.oc.always,.oc.this_time{border-color:#ff8ad0}.oc.always .os{background:#ff8ad0;color:#000;border-color:#ff8ad0}.oc.this_time .os{color:#ff8ad0;border-color:#ff8ad0}.oc.never{opacity:.62}.oc.on{opacity:1}
+
+.vsc{position:absolute;left:8px;right:8px;top:42px;height:46%;display:grid;place-items:start center;z-index:4;pointer-events:none}.v3 .vsc canvas{width:auto;height:auto;max-width:100%;max-height:100%;min-width:0;min-height:0;border-radius:12px;box-shadow:0 4px 24px #000c;pointer-events:auto;touch-action:manipulation}.v3.sm .vsc{display:none}
+#play.land .vsc{left:150px;right:190px;top:8px;height:calc(100% - 80px)}#play.land .hud.pic .vd{max-height:42%}#play.land .hud.pic.tk .vsc{height:54%}
+#play.land .v3:not(.sm) .vs{flex-direction:row-reverse;right:90px;top:10px}#play.land[data-mode=game] .v3:not(.sm) .vs{right:140px}
+#play.land .v3:not(.sm) .hud .vd{left:56px;right:140px}
+
+#play.nokeys .keys{display:none!important}
+.sel{position:absolute;inset:0;z-index:3;background:#000;overflow:hidden}.sel[hidden]{display:none}#play.resel .gbox{visibility:hidden}.sel canvas{display:block;touch-action:manipulation}
+.sel.whole{display:grid;grid-template:100%/100%;place-items:center;background:linear-gradient(#221f24 0 5.4%,#000 5.4% 90.5%,#221f24 90.5%)}.sel.whole.plain{background:#000}.sel.whole canvas{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain}
+.sel.cols{display:grid;grid-auto-rows:minmax(0,1fr)}.sel.cols canvas{width:100%;height:100%;object-fit:contain}
+.sel.tall{display:flex;flex-direction:column}.tb{flex:none;background:#221f24;display:flex;justify-content:center}.tb .ti{width:min(74%,440px)}.tb .fo{width:min(100%,560px)}.sel .tx{flex:none;width:calc(100% - 16px);margin:10px 8px 0;border-radius:16px 16px 0 0}
+.sg{flex:1;min-height:0;position:relative;margin:-1px 8px 0}.sg .art{position:absolute;left:0;top:0;width:100%;height:calc(100% - 196px);object-fit:cover;border-radius:0 0 16px 16px}.sg .wh{position:absolute;right:-8px;bottom:0;height:min(100%,138vw);width:auto;max-width:78%;object-fit:contain;object-position:100% 100%;pointer-events:none;z-index:2}
+.ts{position:absolute;left:0;right:0;bottom:8px;height:182px;display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;padding-right:62%}.ts canvas{flex:none;height:174px;width:auto;touch-action:pan-x}.ts canvas.on{box-shadow:inset 0 0 0 2px #f497e9,0 -3px 0 #f497e9}
+.mn.big.bn{visibility:hidden}.stage .sel{z-index:4}
+#play.land[data-mode=game]:has(.v3:not([hidden]):not(.sm)) .cap{left:56px;max-width:calc(50% - 158px);max-height:44%;font-size:12.5px}
+#play.land[data-mode=game]:has(.hud.tk) .cap{display:none}

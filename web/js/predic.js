@@ -57,15 +57,6 @@ function pics(p){const N=[...(p.nm||[])].map(([n,v])=>[n,norm(v?.n??v)]).sort((a
 function start(p,x){if(p.inp.disabled)return toast('The game is not ready for a command yet.');
   if(x.t){p.inp.value='joint predicament with ';p.inp.focus();return toast(cfg.lang==='tr'?'Kiminle? Adını yazıp gönder.':'With whom? Type the name and send.')}
   const n=x.id+'-predicament';p.submit('purloin '+n);let k=0;const t=setInterval(()=>{if(++k>40||!p.inp.isConnected)return clearInterval(t);if(!p.inp.disabled){clearInterval(t);if(/not a debugger|\$\d+ level|can.t see any such|not a verb|didn.t understand/i.test(p.main?.turn?.textContent||''))return toast(cfg.lang==='tr'?'Oyun bu komutu kabul etmedi.':'The game did not accept that command.');p.submit('execute '+n)}},400)}
-const PROMPT=`Upscale the attached game picture to 4x its size.
-- Keep the picture exactly as it is: same people, poses, clothes, objects, framing and proportions. Add nothing, remove nothing.
-- Everyone shown is an adult; keep them looking like adults.
-- Clean up compression noise and jagged edges. Keep outlines sharp and the original drawing style.
-- Dark areas: bring out the detail that is already there (walls, folds, chains, edges) by lifting the shadows a little. Keep the black background pure black, without haze, banding or grain.
-- Keep the colours and the light direction. Keep transparent areas transparent.
-- Keep the same aspect ratio. No text, border or watermark.
-Return one PNG.`;
-function ai(){const a=h('textarea',{class:'in',style:'min-height:40vh;font:13px/1.5 monospace'});a.value=PROMPT;const T=cfg.lang==='tr';sheet(T?'Resim büyütme promptu':'Upscale prompt',h('p',{class:'mut'},T?'Resimle birlikte bir görsel AI’ye ver. Sonucu oyunun resim düzenleyicisinden geri koyabilirsin.':'Give it to an image AI together with the picture. Put the result back in the game’s picture editor.'),a,h('div',{class:'row'},btn(T?'Kopyala':'Copy',async()=>{try{await navigator.clipboard.writeText(a.value)}catch{a.select();document.execCommand('copy')}toast(T?'Kopyalandı':'Copied')},'p')))}
 // "/pre …": small picture tiles over the command box
 let tiles=null;
 export function quick(p,q){if(!tiles||tiles.p!==p||tiles.nm!==p.nm){tiles?.io.disconnect();tiles={p,nm:p.nm,...pics(p),m:new Map()}}
@@ -73,7 +64,7 @@ export function quick(p,q){if(!tiles||tiles.p!==p||tiles.nm!==p.nm){tiles?.io.di
 export function guide(p,q=''){const T=cfg.lang==='tr',text=[...p.log,p.main?.el.innerText||''].join('\n').slice(-60000);let cur=null,at=-1,kind='all';for(const x of P)if(x.sig){const i=text.lastIndexOf(x.sig);if(i>at){at=i;cur=x}}
   const G=pics(p),L=h('div',{class:'pgl'}),inp=h('input',{class:'in',type:'search',value:q,placeholder:T?'Ara':'Search','aria-label':T?'Ara':'Search',autocomplete:'off',oninput:()=>draw()});
   const card=x=>{const im=G.img(x,'pgi');if(im)im.onclick=()=>im.classList.toggle('full');
-    return h('div',{class:'pgc'+(x===cur?' on':'')},im,h('div',{class:'pgt'},h('b',{},nice(x.id)),h('small',{},x.t?(T?'2 kişi':'2 people'):(T?'Tek':'Solo')),x===cur&&h('small',{class:'now'},T?'Son girdiğin':'Last entered')),h('p',{},T?x.tr:x.en),h('div',{class:'row pgb'},btn(T?'Gir':'Enter',()=>{s.close();start(p,x)},'p'),im&&btn(T?'AI ile büyüt':'AI upscale',ai)))};
+    return h('div',{class:'pgc'+(x===cur?' on':'')},im,h('div',{class:'pgt'},h('b',{},nice(x.id)),h('small',{},x.t?(T?'2 kişi':'2 people'):(T?'Tek':'Solo')),x===cur&&h('small',{class:'now'},T?'Son girdiğin':'Last entered')),h('p',{},T?x.tr:x.en),h('div',{class:'row pgb'},btn(T?'Gir':'Enter',()=>{s.close();start(p,x)},'p')))};
   const K=['all','two','solo'],B=(T?['Hepsi','2 kişi','Tek']:['All','2 people','Solo']).map((l,i)=>btn(l,()=>{kind=K[i];draw()}));
   function draw(){B.forEach((b,i)=>b.classList.toggle('p',K[i]===kind));const l=[cur,...P.filter(x=>x!==cur)].filter(x=>x&&(kind==='all'||x.t===(kind==='two'))&&hit(x,inp.value));L.replaceChildren(...(l.length?l.map(card):[h('p',{class:'mut'},T?'Bulunamadı.':'Nothing found.')]))}
   const s=sheet('Predicaments',inp,h('div',{class:'row'},...B),h('p',{class:'mut'},T?'Gir düğmesi oyunun Debug komutunu gönderir, Debug modu açık olmalı.':'Enter sends the game’s Debug command, so Debug mode has to be on.'),L);draw();s.done.then(()=>G.io.disconnect())}

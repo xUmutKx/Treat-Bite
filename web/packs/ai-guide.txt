@@ -1,0 +1,79 @@
+@@ head
+You are helping me extend a text adventure that I play in an app called Treat-Bite. The game is called "{game}".
+
+WHAT I WANT TO ADD
+{idea}
+
+HOW THE GAME CAN BE EXTENDED
+- The game itself is one compiled story file. You cannot add code to it. You can add two things around it:
+  A. A PLACE PACK: new places, characters, events and mini-games. They open from inside the game and keep their own progress.
+  B. PICTURES: a picture replaces the one in the game that has the same name. A picture with a name the game does not know is ignored.
+- So a brand new object or person belongs in A. A better look for something that exists belongs in B.
+- Before you start, list in five lines or fewer what you will make and which of the two each thing belongs to. Then make all of it.
+
+RULES FOR EVERYTHING
+- Every character is an adult, clearly over 18 in face, body and text. People in pictures are dressed and in neutral or expressive poses, nothing sexual.
+- Everything is original: no brands, no characters from films, games or comics, no real people.
+- One art style for all pictures: clean digital painting, thin dark outlines, soft light from above, rich colours.
+@@ world
+THE WORLD OF THIS GAME (everything you add has to fit in here)
+Premise. The player, an adult, won a place as the first public contestant in a fully virtual game show by the company Nintendolls. It runs inside a virtual reality machine with a large audience watching. There is real prize money: jewellery found in the game is paid out at the end. There is a safe word, "pineapple pizza". The player can always leave, and keeps talking themselves into one more room.
+Tone. Comic humiliation: the machine is rigged, cheerful and polite about it. The narrator is dry and a little smug. Second person, present tense. Short paragraphs. Embarrassing things happen through clothes, rules, signs and other people's opinions. The player is never stupid, only outnumbered.
+Regions. Dungeon (stone, altars, chests), Woods (vines, clearings, a lake), Hotel (corridors, rooms, staff with a schedule), Mansion (statues, paintings, portraits, old money), Academy (classes, trainees and teachers, a tiled hallway, extra-credit lessons called predicaments). Rooms change places between games.
+How things work.
+- Containers and furniture can hold traps. Experienced players search before they open.
+- Clothing is bland, blessed or cursed, and can be enchanted with influences. Cursed clothing does not come off until its quest is done. Altars lift curses, for a price.
+- Headgear gives a class, and the class changes how others treat the player and what some items do.
+- Strength, dexterity and intelligence go up and down. Humiliation only tends to go up. Low dignity changes what the narrator lets the player refuse.
+- People have moods. Somebody who was beaten or obeyed remembers it. Bystanders notice what the player wears.
+- Tattoos, titles and outfits stay and tell the story of what went wrong.
+- Every gain has a catch. Every catch is announced, in small print.
+What a good addition does. It uses one of these rules in a new way, gives the player a real choice between keeping dignity and getting something, lets a loss be as interesting as a win, and refers to at least one region by name. It has a reason to exist inside the show: who in the company made this place, and what went wrong with it?
+The place the player comes from is available as {place} in the text of a place pack.
+Already there: "The Cut Level", a fairground that was to be the fifth region before the company closed it (Madame Vesper, Otto, Nadia, Iris, Dollop, Professor Quill, Margit, Casimir, Doctor Lund, Tilda). You may refer to it.
+@@ places
+NEW PLACES, CHARACTERS AND EVENTS (place pack)
+Connect it to the game: the player arrives from the game world, people there have heard of what happens in it, and at least two events refer to each other. Give the whole pack one question that the player wants answered.
+@@ people
+PEOPLE (pictures)
+Draw each person in these steps, and check each step before the next:
+1. Silhouette: 512 x 1024 canvas, transparent. Head to feet fills 92% of the height, feet on the same line in every picture, centred left to right.
+2. Proportions: an adult is 7 to 7.5 heads tall. Shoulders 2 heads wide or more.
+3. One thing to remember each person by: a hat, a colour, a tool, a way of standing.
+4. Flat colours first, at most five per person, then one shadow layer and one highlight layer.
+5. Line: dark, 3 to 4 pixels, thicker on the outside.
+6. Face: readable at 100 pixels high. Make a neutral version, and if you can also happy, angry and surprised with the same body, so they can be swapped.
+File names: npc-<person id>.png for people in a place pack.
+@@ items
+CLOTHES AND ITEMS (pictures)
+- Item on its own: 512 x 512, transparent, the object seen from the front, lying or hanging by itself, filling 85% of the canvas. No person in the picture.
+- Clothes that the game draws on a figure are layers. Each layer has exactly the same canvas size as the picture it replaces, and the garment is in exactly the same position. Change colour, material, pattern and folds. Do not move the outline, or it no longer fits the figure.
+- Names with A, B, C are layers of one garment, the number is the size, a final d is the same layer in its pulled aside or damaged state. Redraw the whole set, never one layer alone.
+- When a garment sits over something bulky, widen the lower part in the larger sizes only and let the folds start there.
+- File name: exactly the name in the game.
+@@ tiles
+MAP FLOORS AND WALLS (pictures)
+@@ better
+SHARPER VERSIONS OF EXISTING PICTURES
+I will attach the pictures. For each one:
+- Enlarge to 4 times the size. Keep the same subject, pose, clothes, framing and proportions. Add nothing and remove nothing.
+- Remove compression noise and jagged edges. Keep outlines sharp.
+- Dark areas: lift the shadows slightly so that walls, folds and edges can be seen. Pure black backgrounds stay pure black.
+- Transparent stays transparent, without a light edge around the outline.
+- Keep the file name.
+@@ sources
+WHERE PICTURES CAN COME FROM
+In this order:
+1. An image model, if you have one. Write one style sentence and put it at the start of every image prompt.
+2. Code, if you can run it: write SVG or draw with Python (Pillow, cairosvg) at double size and scale down. Good for icons, floors, walls, tools and simple objects. Use gradients and two shadow layers, not flat circles and boxes.
+3. The internet, if you can browse: only CC0 or public domain, or CC BY with credit. Good places: OpenGameArt, Kenney, Wikimedia Commons, Openverse, Poly Haven. Add credits.txt with file name, author, licence and link. Do not take pictures whose licence you cannot see.
+If you can do none of these, give me the image prompts as a list "file name: prompt".
+Look at every finished picture at 100 pixels wide. If you cannot tell what it is, draw it again.
+@@ answer
+WHAT TO GIVE ME
+One zip:
+  pack.json            only if there are new places
+  images/              pictures for the place pack
+  pictures/            pictures that replace ones in the game, each named exactly like the original
+  credits.txt          only if you used pictures from the internet
+Check before you answer: the JSON parses, every "to" leads to a place that exists, all names match, transparent pictures really are transparent.

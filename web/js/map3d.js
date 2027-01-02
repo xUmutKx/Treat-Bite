@@ -29,6 +29,7 @@ const seenIn=t=>{const m=[...t.replace(/\s+/g,' ').matchAll(/You can (?:also )?s
 const wallOf=(w,t)=>{const k=w.toLowerCase().split(' ').pop().replace(/s$/,'');if(k.length<3)return null;const m=new RegExp('\\b'+k+'s?\\b[^.]{0,90}?\\b(north|south|east|west)(?:ern)?\\b[^.]{0,12}(?:wall|end|side|corner)','i').exec(t.replace(/\s+/g,' '));return m?m[1][0].toLowerCase():null};
 const IMPLY=[[/throne/,'throne'],[/bed ?room|bed room|dorm/,'bed'],[/shop/,'counter'],[/statue/,'statue'],[/altar|ritual/,'altar'],[/cage/,'cage'],[/library/,'bookcase'],[/stairs/,'stairs'],[/office/,'desk'],[/nurser/,'crib'],[/toilet|bath/,'toilet'],[/kitchen|dining/,'table']];
 const D={n:[0,-1],e:[1,0],s:[0,1],w:[-1,0]},OP={n:'s',s:'n',e:'w',w:'e'},SIDE={n:[0,-.34],e:[.34,0],s:[0,.34],w:[-.34,0]};
+const c0w=(o,t)=>/hallway/i.test(o.place||'')||/hallway continues/i.test(t);
 // o: {names, look, pic, fig, memory: Map, nouns: Map, last: previous scene, moved: direction, place, face}
 export async function build(w,text,bitmapOf,o){
   const ops=w.frame,nm=o.names,N=n=>nm.get(n)?.n||'',L=lattice(ops),B=boxes(ops,L?.s||0,N);let cells=null,mini=null,rect=null,key='',rm=0;
@@ -42,6 +43,7 @@ export async function build(w,text,bitmapOf,o){
       for(const[k,c]of cells){if(!c.free)continue;const[x,y]=k.split(',').map(Number);for(const d in D){const q=cells.get((x+D[d][0])+','+(y+D[d][1]));c.open[d]=!!q&&(q.free||q.open[OP[d]]!==false)}}
       if(!cells.get('0,0'))cells=null;else{mini={x:x0+gx*s,y:y0+gy*s,s};rect=[x0,y0,x1-x0,y1-y0]}}}
   if(nm.size&&cells){const main=cells.get('0,0').rg||region(o.place||'')||'stone';for(const[k,c]of cells){const[x,y]=k.split(',').map(Number),rg=c.rg||(main==='grass'?'stone':main);c.wallTex||=c.out&&rg==='grass'?null:wall(c.name,c.wall,(c.tile*7+c.name.length+(x&1)+(y&1)*2)|0,rg)}}
+  if(cells&&o.run&&c0w(o,text)){const t=text.replace(/\s+/g,' '),c=cells.get('0,0'),m=[...t.matchAll(/hallway continues[^.]*\./gi)].pop();if(m)for(const[w,d]of[['north','n'],['east','e'],['south','s'],['west','w']])if(m[0].toLowerCase().includes(w)&&!cells.has(D[d].join())){c.open[d]=true;cells.set(D[d].join(),{...c,sig:'',stairs:0,tile:-1,open:{n:false,e:false,s:false,w:false,[d]:true,[OP[d]]:true}})}}
   let held=false;
   if(!cells){ // the game covered its map (a question, a close-up): stay in the room, or step into the next one
     const q=o.last;if(!q)return null;held=true;cells=q.cells;mini=null;rect=q.rect;if(o.moved&&o.place&&o.place!==q.title){const[a,b]=D[o.moved],c=new Map();for(const[k,v]of q.cells){const[x,y]=k.split(',').map(Number);c.set((x-a)+','+(y-b),v)}if(!c.get('0,0'))c.set('0,0',{...q.cells.get('0,0'),open:{[OP[o.moved]]:true},tile:-1,name:''});cells=c}}

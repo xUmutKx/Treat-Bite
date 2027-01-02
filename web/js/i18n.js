@@ -305,13 +305,6 @@ klasor/dosya.i7x|folder/file.i7x
 Bu adda dosya var|A file with this name exists
 Projede story.ni yok|This project has no story.ni
 Zip olarak dışa aktar|Export as zip
-Resim paketi (zip)|Picture pack (zip)
-Her resim kendi adıyla, klasörlere ayrılmış. Büyük oyunlarda birkaç zip çıkar|Every picture as a file named after it, sorted into folders. Large games come in several zips
-Resim paketi yükle|Load a picture pack
-Resimler ada göre eşleşir; başka oyunun paketi ortak olanları doldurur|Matches pictures by name, so a pack from another game fills the ones both games share
-Hangi resimler?|Which pictures?
-Yalnız eksikler|Only missing ones
-Eşleşen hepsini değiştir|Replace every match
 Zip hazırlanıyor|Preparing zip
 Projeyi yeniden adlandır|Rename project
 Proje adı|Project name

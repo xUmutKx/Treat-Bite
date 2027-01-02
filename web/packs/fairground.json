@@ -1,5 +1,5 @@
 {
- "title": "Midnight Fairground",
+ "title": "The Cut Level",
  "icon": "flag",
  "words": [
   "circus",
@@ -24,34 +24,50 @@
   "letter": 0,
   "plant": 0,
   "ferry": 0,
-  "clues": 0
+  "clues": 0,
+  "coat": 0,
+  "rust": 0,
+  "patch": 0,
+  "know": 0,
+  "star": 0,
+  "end": 0,
+  "tun": 0,
+  "asked": 0,
+  "window": 0
  },
  "show": {
   "tickets": "Tickets",
-  "prizes": "Prizes",
-  "credit": "Credits",
-  "clues": "Clues"
+  "clues": "Clues",
+  "rust": "Curse",
+  "credit": "Credits"
  },
  "rooms": {
   "gate": {
    "t": "Fairground Gate",
-   "d": "A striped gate stands where the corridor wall used to be. Warm light, distant organ music, the smell of burnt sugar.\nMADAME VESPER, the ringmistress, leans on the ticket booth. She is fifty, wears a velvet coat with one missing button, and counts coins without looking at them.\n\"First night is free,\" she says. \"After that the Midway decides what you owe.\"",
+   "d": "You were in {place} a moment ago. Now there is a striped gate where the wall should be, and the floor has the flat shine of something nobody finished drawing.\nMADAME VESPER leans on the ticket booth. She is fifty, wears a velvet coat with one missing button, and looks at you the way a guard looks at somebody who is not on the list.\n\"A contestant,\" she says. \"We have not had one since the company cut us. This was going to be the fifth region, after the Mansion. Testers loved it. Then testers stopped coming back out, and Nintendolls closed the door instead of the level.\"",
    "prompt": "an elegant 50 year old ringmistress in a velvet coat leaning on a ticket booth under a striped circus gate, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
      "l": "Ask about the missing button",
      "to": "gate",
      "if": "button=0",
-     "say": "\"Lost it in the Mirror Maze. Bring it back and I will owe you one. I do not enjoy owing people.\"",
+     "say": "\"The button is how they logged me out every evening. It fell off in the Mirror Maze on our last night of testing. Bring it, and I will tell you what is in my trunk.\"",
      "set": "asked=1",
      "who": "vesper"
+    },
+    {
+     "l": "Say the safe word",
+     "to": "gate",
+     "who": "vesper",
+     "say": "\"Pineapple,\" you say. The lamps dim politely, then come back on. \"It was never wired up in here,\" says Vesper. \"That is the first thing I checked, too.\"",
+     "set": "know=1"
     },
     {
      "l": "Give her the velvet button",
      "to": "gate",
      "if": "button=1",
      "set": "button=2,tickets+=6,favour+=1",
-     "say": "She turns it over twice, then sews it on while you watch. Six tickets appear in your hand. \"Now we are even. Almost.\"",
+     "say": "She does not sew it on. She presses it, and for half a second she flickers, like a picture with a bad cable. Nothing else happens. \"Well,\" she says. \"Now I know.\" Six tickets appear in your hand.",
      "who": "vesper"
     },
     {
@@ -67,22 +83,28 @@
      "dir": "e"
     },
     {
+     "l": "Costume Wagon",
+     "to": "wagon",
+     "icon": "shirt",
+     "s": "Everything here is cursed a little"
+    },
+    {
      "l": "Extra Credit Hall",
      "to": "hall",
      "icon": "book",
-     "s": "Classes with real rewards",
+     "s": "The academy left its evening classes here",
      "dir": "w"
     },
     {
      "l": "Sleep on the ticket booth bench",
      "to": "dream",
-     "s": "A strange dream"
+     "s": "The machine dreams, if you let it"
     },
     {
      "l": "Open Vesper’s locked trunk",
      "to": "finale",
      "need": "clues>=3",
-     "no": "You need three clues: look in your dreams and behind the glass."
+     "no": "Three locks, three clues. Look in the dream, behind the cracked mirror and in the service tunnel."
     },
     {
      "l": "Leave",
@@ -102,7 +124,7 @@
   },
   "midway": {
    "t": "The Midway",
-   "d": "Booths on both sides, bulbs buzzing overhead. OTTO, a big soft-spoken man in his forties, runs three stalls at once and apologises to everyone who loses.\nYou have {tickets} tickets.",
+   "d": "Booths on both sides, bulbs buzzing. The prizes are leftovers from the other regions: a treasure chest from the Dungeon with its trap taped shut, a vine from the Woods in a flower pot, a room key from the Hotel.\nOTTO, a big soft-spoken man in his forties, runs three stalls at once. \"Search before you open,\" he says, out of habit. \"Oh, wait. You have already met the chests.\"\nYou have {tickets} tickets.",
    "prompt": "a broad gentle 40 year old carnival worker behind a row of glowing game booths, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -116,7 +138,7 @@
      "no": "You need a ticket.",
      "set": "tickets-=1",
      "win": "tickets+=3,prizes+=1",
-     "won": "The ring drops over the bottle and settles. Otto hands you three tickets and a tin star.",
+     "won": "The ring drops over the neck of an unlabelled bottle. Otto moves it quickly out of your reach. \"You do not want to drink that. You never want to drink that.\"",
      "lost": "The ring bounces twice and rolls under the counter. \"Ooh. Sorry,\" says Otto."
     },
     {
@@ -145,6 +167,14 @@
      "win": "tickets+=5,prizes+=1",
      "won": "The bell rings so hard that the pigeons leave. Five tickets.",
      "lost": "The weight climbs halfway, thinks about it, and comes back down."
+    },
+    {
+     "l": "Open the taped chest",
+     "to": "midway",
+     "icon": "key",
+     "if": "patch=0",
+     "set": "patch=1,rust+=1,tickets+=4",
+     "say": "Of course it was not taped well enough. A puff of pink smoke, and your sleeves now end in bells. Four tickets lie at the bottom. Otto looks at the ceiling. \"I did say.\""
     },
     {
      "l": "Carousel",
@@ -185,7 +215,7 @@
   },
   "carousel": {
    "t": "The Slow Carousel",
-   "d": "The horses are painted to look worried. NADIA, thirty-four, oils the centre pole and talks to the machinery the way other people talk to cats.\n\"It only stops when it wants to,\" she says. \"Hold on and remember the order of the lights.\"",
+   "d": "The animals are retired monsters: a gargoyle with a saddle, a mannequin holding its own reins, something with too many arms that has been told to keep them to itself.\nNADIA, thirty-four, oils the centre pole. \"They were too polite for the real regions,\" she says. \"Remember the order of the lights, and they will let you off.\"",
    "prompt": "a 34 year old mechanic oiling an antique carousel with worried looking painted horses, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -200,7 +230,7 @@
     {
      "l": "Ask Nadia about Vesper",
      "to": "carousel",
-     "say": "\"She bought this place to shut it down. Then she heard the organ. Nobody tells her that we know.\"",
+     "say": "\"Vesper was the first contestant. Before you, before all of you. She won, too. She came back in to get her friend, and that was the evening they cut the level.\"",
      "if": "calm>0",
      "set": "favour+=1",
      "who": "nadia"
@@ -224,7 +254,7 @@
   },
   "maze": {
    "t": "Mirror Maze",
-   "d": "Forty of you look back. One of them blinks late.\nSomething small and velvet-covered lies on the floor three reflections away.",
+   "d": "Forty of you look back. Each wears what you could have become: one in a crown from the Mansion, one in a school tie, one that is mostly ribbons and does not seem to mind.\nOne of them blinks late. Three reflections away, something small and covered in velvet lies on the floor.",
    "prompt": "endless mirror corridor with one late blinking reflection and a small velvet button on the floor, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -259,7 +289,7 @@
   },
   "wheel": {
    "t": "Ferris Wheel",
-   "d": "The gondola climbs until the whole mansion is a model on a table. From up here you can see one lit window that is not on any map.",
+   "d": "The gondola climbs until you see all of it: the Dungeon like an open drawer, the Woods, the Hotel with its one lit corridor, the Mansion on its hill. Between them, where a door should be, a grey square says PLACEHOLDER.\nIn the Mansion one window is lit that is not on any map.",
    "prompt": "view from a ferris wheel gondola over a dark mansion with a single lit window, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -288,7 +318,7 @@
     {
      "l": "Look at the lit window",
      "to": "wheel",
-     "say": "Someone up there is taking notes. When you lean forward, the light goes out.",
+     "say": "Somebody up there is taking notes about you. When you lean forward, they hold the page to the glass: VIEWERS TONIGHT, and a number with a great many digits.",
      "set": "window=1"
     },
     {
@@ -303,7 +333,7 @@
   },
   "bigtop": {
    "t": "The Big Top",
-   "d": "Sawdust, ropes, an audience of empty chairs. IRIS, a wire-walker of sixty with the posture of a ruler, is arguing with a clown called DOLLOP about timing.\n\"We open tonight,\" she tells you, \"and we are one act short.\"",
+   "d": "Sawdust, ropes, an audience of empty chairs, each with a small red recording light. IRIS, a wire-walker of sixty with the posture of a ruler, is arguing with a clown called DOLLOP, fifty-two, about timing.\n\"The chairs are viewers,\" she tells you. \"They come when something embarrassing is about to happen. Tonight we give them something good instead, and see if the door opens.\"",
    "prompt": "a 60 year old wire walker and a melancholy clown arguing in an empty circus ring, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -358,7 +388,7 @@
   },
   "opening": {
    "t": "Opening Night",
-   "d": "The empty chairs are not empty any more. Vesper stands at the back with her coat buttoned to the top.\nThe organ starts. Iris takes the wire, Dollop takes the fall, and the middle of the ring is yours.",
+   "d": "The red lights on the chairs come on, one row after another. Somewhere outside the machine, people have stopped scrolling.\nVesper stands at the back with her coat closed. Iris takes the wire, Dollop takes the fall, and the middle of the ring is yours.",
    "prompt": "opening night in a packed circus ring under one bright spotlight, seen from behind the performer, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -367,8 +397,8 @@
      "game": "sequence",
      "length": 7,
      "pace": 450,
-     "win": "tickets+=10,star=1",
-     "won": "For one second nobody breathes. Then the noise arrives. Ten tickets, and your name on tomorrow's poster.",
+     "win": "tickets+=10,star=1,know+=1",
+     "won": "For one second nobody laughs at you. Then the noise arrives, and it is the other kind. Ten tickets fall from the roof, and behind the last row a line of light appears: the edge of a door.",
      "lost": "You miss the last cue. The audience laughs, kindly, and stays anyway.",
      "to": "bigtop",
      "stay": 1
@@ -397,7 +427,7 @@
   },
   "prize": {
    "t": "Prize Counter",
-   "d": "Shelves of things nobody has ever won on purpose. You have {tickets} tickets and {prizes} prizes.",
+   "d": "Shelves of things contestants never carried out. A tag on each gives its value in real prize money. Most tags say PENDING.\nYou have {tickets} tickets and {prizes} prizes.",
    "prompt": "carnival prize counter with strange handmade toys, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -407,7 +437,7 @@
      "need": "tickets>=5",
      "no": "Not enough tickets.",
      "set": "tickets-=5,prizes+=1",
-     "say": "It fits. It should not fit this well."
+     "say": "It fits. It should not fit this well. When you try to take it off it asks, in small gold letters, whether you are sure."
     },
     {
      "l": "Brass compass",
@@ -416,7 +446,7 @@
      "need": "tickets>=9",
      "no": "Not enough tickets.",
      "set": "tickets-=9,prizes+=1",
-     "say": "The needle does not point north. It points at whichever door you will regret least."
+     "say": "The needle ignores north. It points at the nearest way out, and right now it is spinning."
     },
     {
      "l": "Back to the Midway",
@@ -430,7 +460,7 @@
   },
   "hall": {
    "t": "Extra Credit Hall",
-   "d": "An evening college for adults, squeezed between two tents. PROFESSOR QUILL, fifty-eight, marks papers with a fountain pen that leaks on purpose.\n\"Three classes, three credits,\" says Quill. \"Nobody has ever been late twice.\"\nCredits: {credit}",
+   "d": "The academy's evening school, squeezed between two tents, with the same tiled floor and a better teacher. PROFESSOR QUILL, fifty-eight, marks papers with a fountain pen that leaks on purpose.\n\"By day they teach you to obey,\" says Quill. \"By night I teach you to read the contract. Three classes, three credits.\"\nCredits: {credit}",
    "prompt": "a 58 year old professor marking papers in a lamplit evening classroom for adults inside a circus tent, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "c": [
     {
@@ -470,8 +500,8 @@
      "to": "hall",
      "icon": "scroll",
      "if": "credit>=3&diploma=0",
-     "set": "diploma=1,tickets+=12,favour+=1",
-     "say": "A real diploma with a real ink stain. Twelve tickets are pinned to the back."
+     "set": "diploma=1,tickets+=12,favour+=1,know+=1",
+     "say": "A real diploma with a real ink stain. On the back, in Quill's small handwriting, is paragraph nine of your contract: A CONTESTANT MAY LEAVE BY ANY DOOR THE AUDIENCE CAN SEE. Twelve tickets are pinned to it."
     },
     {
      "l": "Back to the gate",
@@ -492,7 +522,7 @@
   },
   "bumper": {
    "t": "Bumper Cars",
-   "d": "Twelve little cars hum under a net of sparks. MARGIT, forty-four, runs the floor in racing gloves and has never once been hit.\n\"Somebody stole my trophy,\" she says. \"I know who. I want to beat them fairly.\"",
+   "d": "Twelve little cars hum under a net of sparks. MARGIT, forty-four, runs the floor in racing gloves and has never once been hit.\n\"Each car is a contestant who gave up politely,\" she says. \"They are happy. They wanted wheels. But somebody stole my trophy, and that one I take personally.\"",
    "prompt": "a 44 year old woman in racing gloves beside glowing bumper cars under a sparking ceiling net, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "icon": "bolt",
    "wall": "#7a4a1f",
@@ -543,7 +573,7 @@
   },
   "ghost": {
    "t": "Ghost House",
-   "d": "A cardboard skeleton salutes. Behind it sits CASIMIR, sixty-one, the ghost, drinking tea with his sheet folded over his knees.\nA trophy on the shelf is trying to look like a vase.",
+   "d": "A cardboard skeleton salutes. Behind it sits CASIMIR, sixty-one, drinking tea with his sheet folded over his knees.\n\"Quality control,\" he says. \"I was meant to walk through every region and report what was unfair. The report got long. They told me to haunt something instead.\"",
    "prompt": "a 61 year old man in a ghost costume drinking tea behind a cardboard skeleton, a trophy on the shelf, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "icon": "eye",
    "wall": "#3d4a3f",
@@ -573,6 +603,14 @@
      "say": "He reads it twice. \"Nobody ever wrote to me before.\" He returns the trophy and gives you a tin star for the trouble."
     },
     {
+     "l": "Ask about the report",
+     "to": "ghost",
+     "who": "casimir",
+     "if": "ghost=1&know<9",
+     "set": "know+=1",
+     "say": "He unfolds it. It goes on past the door. \"Item one: the chests. Item two: also the chests. The last item is the only one that matters. The fifth region has a working exit. That is why they cut it.\""
+    },
+    {
      "l": "Talk about the sheet",
      "to": "ghost",
      "who": "casimir",
@@ -594,7 +632,7 @@
   "lake": {
    "t": "Lantern Lake",
    "outdoor": 1,
-   "d": "Black water, paper lanterns, one boat. The other side is not on any map of the fairground.\nThe rope is tied with a knot you have to remember, not untie.",
+   "d": "Black water, paper lanterns, one boat. In every lantern burns a saved game: a name, a date, a place where somebody stopped.\nThe rope is tied with a knot you have to remember, not untie.",
    "prompt": "a dark lake with floating paper lanterns and one small wooden boat, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "icon": "star",
    "wall": "#1f4a5a",
@@ -640,7 +678,7 @@
   },
   "glass": {
    "t": "Glasshouse Seminar",
-   "d": "Extra credit, by water. DOCTOR IVY LUND, thirty-nine, teaches night botany to adults who missed the boat, literally.\n\"One class, one credit. The plants grade you, not me.\"\nCredits: {credit}",
+   "d": "DOCTOR IVY LUND, thirty-nine, grows the vines that the Woods sent back for being too gentle. They read over your shoulder.\n\"One class, one credit. And stand still, they only want to take your measurements. They are making you a scarf.\"\nCredits: {credit}",
    "prompt": "a 39 year old botanist teaching in a glowing greenhouse at night, strange luminous plants, digital painting, moody night fairground, pink and purple neon, black background, clean ink outlines, no text, 1:1",
    "icon": "book",
    "wall": "#2f6b45",
@@ -681,7 +719,7 @@
   },
   "dream": {
    "t": "Dream: The Endless Midway",
-   "d": "You know you are asleep, because the Midway has no end. Every stall is lit and every stall is empty. Somewhere behind you, organ music plays backwards.\nSomething tall is counting your footsteps.",
+   "d": "The Midway again, without an end. Every stall sells the same thing: you, a little further along. More ribbon, more bells, a longer and longer title on the sign.\nSomething tall is counting your footsteps and writing the number down.",
    "c": [
     {
      "l": "Follow the music",
@@ -704,7 +742,7 @@
   },
   "dreamclown": {
    "t": "Dream: The Collector",
-   "d": "A thin ringmaster made of old tickets unfolds from the dark. \"You owe me one night,\" it whispers, and its paper fingers rustle.\nYou can outwit it if you remember its pattern.",
+   "d": "THE COLLECTOR unfolds from the dark, a thin ringmaster made of old contracts. \"You owe us one evening,\" it whispers. \"Everybody owes us one evening. It is always the same evening.\"\nIt moves in a pattern. Everything in this machine does.",
    "c": [
     {
      "l": "Repeat its rhythm",
@@ -727,7 +765,7 @@
   },
   "beast": {
    "t": "Behind the Glass",
-   "d": "The cracked mirror swings like a door. Behind it, something large and patient breathes in the dark. Its eyes are two lamps.\nA card on the floor reads: IT ONLY MOVES WHEN YOU BLINK.",
+   "d": "The cracked mirror swings like a door. Behind it is the part of the game that was never lit. Something large and patient breathes there. Its eyes are two lamps.\nA developer's note lies on the floor: BOSS. NOT FINISHED. ONLY MOVES WHEN PLAYER BLINKS. SORRY.",
    "c": [
     {
      "l": "Hold its stare",
@@ -750,29 +788,182 @@
   },
   "finale": {
    "t": "The Ledger",
-   "d": "Inside the trunk is a ledger of every night anyone has owed the Midway. The last page has your name, written tonight.\nMadame Vesper watches you. \"Well? Tear it out, or sign it?\"",
+   "d": "The trunk holds a ledger: every contestant, every region, every prize that turned out to be PENDING. Vesper's name is first. Yours is last, and tonight's ink is still wet.\n\"The door is behind the last row of chairs,\" she says. \"It opens for one person, or for everybody. I have had a long time to think about why I never tried.\"",
    "c": [
     {
-     "l": "Tear out the page",
-     "set": "clues=0",
-     "say": "The organ stops. For the first time, the fairground is quiet. You are free.",
-     "to": "gate"
+     "l": "Read the ledger aloud in the ring",
+     "to": "ending",
+     "set": "end=1",
+     "need": "star=1&know>=3",
+     "no": "The audience has to be watching, and you have to know what to say: play opening night, and learn three things about the exit first.",
+     "s": "Everybody leaves"
+    },
+    {
+     "l": "Tear out your own page",
+     "to": "gate",
+     "set": "clues=0,rust=0,end=2",
+     "say": "Your name goes, and the bells on your sleeves go with it. The fairground is very quiet. Nobody here blames you, which is worse."
     },
     {
      "l": "Sign it and take the job",
-     "set": "clues=0",
-     "say": "Vesper hands you a velvet coat with one missing button.",
-     "to": "gate"
+     "to": "gate",
+     "set": "clues=0,end=3,coat=1",
+     "say": "Vesper hands you a velvet coat with one missing button. \"The evenings are long,\" she says, \"but the company is good.\""
+    },
+    {
+     "l": "Close the trunk",
+     "to": "gate",
+     "icon": "back"
     }
    ],
    "wall": "#4a2a12",
    "who": [
     {
      "id": "vesper",
-     "n": "Madame Vesper"
+     "n": "Madame Vesper",
+     "col": "#c79bff"
     }
    ],
    "icon": "star"
+  },
+  "ending": {
+   "t": "The Last Row",
+   "d": "You read every name. It takes a long time. The red lights do not go out, and after a while somebody in the real world reads along.\nThe door behind the chairs opens on an ordinary corridor with a fire extinguisher. Otto goes first and apologises to the door. Nadia brings the oil can. Casimir leaves his report on the mat.\nVesper stays until the end. Then she takes off the coat and puts it around your shoulders. \"You still have your own game to finish,\" she says. \"Go and win it. Then use the door.\"",
+   "prompt": "an open bright doorway behind rows of empty theatre chairs in a dark circus tent, silhouettes of adult performers walking out, digital painting, hopeful mood, no text, 1:1",
+   "icon": "star",
+   "wall": "#c9a25a",
+   "who": [
+    {
+     "id": "vesper",
+     "n": "Madame Vesper",
+     "col": "#c79bff"
+    }
+   ],
+   "c": [
+    {
+     "l": "Go back to the game",
+     "exit": 1,
+     "icon": "back"
+    },
+    {
+     "l": "Stay a little longer",
+     "to": "gate",
+     "set": "clues=0"
+    }
+   ]
+  },
+  "wagon": {
+   "t": "Costume Wagon",
+   "d": "Racks up to the roof, every hanger with a warning label. TILDA, forty-seven, has pins in her mouth and a tape measure that moves by itself.\n\"Everything in this machine changes you a little,\" she says. \"In the Mansion they do not tell you. I tell you. Curse so far: {rust}.\"",
+   "prompt": "inside of a wooden circus costume wagon full of colourful coats and hats on racks, warm lamp, a 47 year old seamstress with a tape measure, digital painting, no text, 1:1",
+   "icon": "shirt",
+   "wall": "#6b3f5f",
+   "who": [
+    {
+     "id": "tilda",
+     "n": "Tilda",
+     "col": "#ffb98a"
+    }
+   ],
+   "c": [
+    {
+     "l": "Ringmaster's coat",
+     "s": "3 tickets",
+     "icon": "shirt",
+     "to": "wagon",
+     "if": "coat=0",
+     "need": "tickets>=3",
+     "no": "You need three tickets.",
+     "set": "tickets-=3,coat=1,rust+=1,favour+=1",
+     "say": "Red, gold, and slightly too sure of itself. People step aside for it. You notice that you have started to announce things."
+    },
+    {
+     "l": "Star-covered leotard and cape",
+     "s": "3 tickets",
+     "icon": "star",
+     "to": "wagon",
+     "if": "coat=0",
+     "need": "tickets>=3",
+     "no": "You need three tickets.",
+     "set": "tickets-=3,coat=2,rust+=1,act+=1",
+     "say": "It sparkles whenever somebody looks at you. Iris will approve. Your sense of privacy does not."
+    },
+    {
+     "l": "Clown suit, one size",
+     "s": "Free",
+     "icon": "again",
+     "to": "wagon",
+     "if": "coat=0",
+     "set": "coat=3,rust+=2,tickets+=5",
+     "say": "It closes by itself. The shoes squeak an opinion about every step you take. Tilda pays you five tickets for taking it away."
+    },
+    {
+     "l": "Have the curse unpicked",
+     "s": "2 tickets",
+     "icon": "hand",
+     "game": "memory",
+     "pairs": 6,
+     "tries": 15,
+     "if": "rust>0",
+     "need": "tickets>=2",
+     "no": "Thread costs two tickets.",
+     "set": "tickets-=2",
+     "win": "rust=0,coat=0",
+     "won": "Stitch by stitch it lets go of you. Tilda puts it in a jar with the others.",
+     "lost": "The thread ties itself in a bow, out of spite."
+    },
+    {
+     "l": "Ask who made the first costume",
+     "who": "tilda",
+     "to": "wagon",
+     "if": "know<9",
+     "set": "know+=1",
+     "say": "\"Vesper's friend. She sewed a way out into the lining of every coat, and the company called it a defect.\" She shows you: a tiny door, in gold thread, behind the last row of a tiny circus."
+    },
+    {
+     "l": "Service tunnel",
+     "to": "tunnel",
+     "icon": "door",
+     "need": "coat>0",
+     "no": "\"Staff only,\" says Tilda. \"Dress like staff.\""
+    },
+    {
+     "l": "Back to the gate",
+     "to": "gate",
+     "icon": "back"
+    }
+   ]
+  },
+  "tunnel": {
+   "t": "Service Tunnel",
+   "d": "Under the fairground the painting stops. Grey walls, cables, and doors with the names of the other regions: DUNGEON, WOODS, HOTEL, MANSION. Behind each one you can hear it going on without you.\nOn a screen a cursor waits after the words RESTORE CONTESTANT.",
+   "prompt": "a grey service corridor with cables and four numbered metal doors, one glowing monitor, cinematic light, digital painting, no people, no text, 1:1",
+   "icon": "door",
+   "wall": "#4a4f58",
+   "c": [
+    {
+     "l": "Listen at the doors",
+     "to": "tunnel",
+     "say": "Hooves in the Dungeon. Rustling in the Woods. A lift bell in the Hotel. From the Mansion, your own voice, a little further along than you are."
+    },
+    {
+     "l": "Type your name",
+     "icon": "key",
+     "game": "sequence",
+     "length": 6,
+     "pace": 520,
+     "if": "tun=0",
+     "win": "clues+=1,tun=1,know+=1",
+     "won": "CONTESTANT FOUND. EXIT: REGION FIVE. Then the screen prints a receipt, for no reason, and goes dark.",
+     "lost": "The keyboard changes its layout while you type. Typical."
+    },
+    {
+     "l": "Climb back up",
+     "to": "wagon",
+     "icon": "back"
+    }
+   ]
   }
- }
+ },
+ "rev": 2
 }

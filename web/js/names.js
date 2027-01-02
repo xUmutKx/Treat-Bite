@@ -4,7 +4,7 @@ const cache=new Map();
 export async function names(g,story){ // Map number -> {n: name, u: written by the user}
   let m=cache.get(g.id);if(!m){m=(await get('meta','names:'+g.id))||null;
     if(!m&&story){m=new Map();try{const w=new Worker(new URL('./strings.js',import.meta.url)),b=(await story()).slice();const r=await new Promise((ok,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):ok(e.data.figs);w.onerror=()=>no(Error('names'));w.postMessage({t:'figs',id:1,story:b},[b.buffer])});w.terminate();
-      const ids=g.idx.res.filter(x=>x[0]==='Pict').map(x=>x[1]).sort((a,b)=>a-b),same=ids.length===r.length,fit=ids.filter(i=>i<=r.length).length;if(r.length>20&&(same||fit>ids.length*.7))r.forEach((n,i)=>m.set(same?ids[i]:i+1,n))}catch(e){console.warn('names',e)}await put('meta','names:'+g.id,m)}
+      const ids=g.idx.res.filter(x=>x[0]==='Pict').map(x=>x[1]).sort((a,b)=>a-b),same=ids.length===r.length,fit=ids.filter(i=>i<=r.length).length;if(r.length>20&&!ids.length)r.forEach((n,i)=>m.set(i+1,n));else if(r.length>20&&(same||fit>ids.length*.7))r.forEach((n,i)=>m.set(same?ids[i]:i+1,n))}catch(e){console.warn('names',e)}await put('meta','names:'+g.id,m)}
     if(m)cache.set(g.id,m)}
   const u=(await get('meta','uname:'+g.id))||new Map(),o=new Map();for(const[k,n]of m||[])o.set(k,{n});for(const[k,n]of u)o.set(k,{n,u:1});return o}
 export async function setName(g,list){const u=(await get('meta','uname:'+g.id))||new Map();for(const[k,n]of list)if(n)u.set(k,n);else u.delete(k);await put('meta','uname:'+g.id,u)}
