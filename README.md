@@ -1,7 +1,7 @@
 <p align="center"><img src="web/img/icon-512.png" width="120" alt="Treat-Bite"></p>
 <h1 align="center">Treat-Bite</h1>
 <p align="center">Play and edit Inform 7 / Glulx games in the browser or on Android.</p>
-
+https://xumutkx.github.io/Treat-Bite/
 ## Features
 
 - **Fast engine** – Glulx compiled to WebAssembly, runs off the main thread, autosaves as you play.
