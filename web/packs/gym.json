@@ -1,0 +1,293 @@
+{
+ "title": "Evening Gym",
+ "icon": "bolt",
+ "words": [
+  "gym",
+  "dodgeball",
+  "relay"
+ ],
+ "start": "hall",
+ "vars": {
+  "team": 0,
+  "win": 0,
+  "race": 0,
+  "lap": 0,
+  "medal": 0,
+  "respect": 0,
+  "ice": 0,
+  "trick": 0,
+  "towel": 0,
+  "secret": 0
+ },
+ "show": {
+  "win": "Matches",
+  "race": "Races",
+  "respect": "Respect",
+  "medal": "Medals"
+ },
+ "rooms": {
+  "hall": {
+   "t": "The Old Gym",
+   "d": "You left {place} by a door that says EVENING CLASSES, ADULTS ONLY, ALL RANKS.\nBROOKE, thirty-six, ruby tutor, stands in the middle of a polished floor with a whistle and no patience. \"The day school threw my lessons out of this building,\" she says. \"So I kept the building.\"\nThree lines on the floor, one scoreboard, and far too many soft red balls.",
+   "prompt": "an old school gym at night, polished wooden floor, red balls, scoreboard, a 36 year old sports teacher with a whistle, clean digital painting, thin dark outlines, adults only, no text, 1:1",
+   "icon": "bolt",
+   "wall": "#7a3b32",
+   "who": [
+    {
+     "id": "brooke",
+     "n": "Brooke",
+     "col": "#ff8a7a"
+    }
+   ],
+   "c": [
+    {
+     "l": "Ask about the rules",
+     "who": "brooke",
+     "to": "hall",
+     "say": "\"Dodgeball: throw, duck, do not argue. Relay: run, hand over, do not argue. Win two of each and I give you a medal. Lose, and you carry the balls. People have learned a lot from carrying the balls.\""
+    },
+    {
+     "l": "Dodgeball court",
+     "to": "court",
+     "dir": "n",
+     "icon": "bolt"
+    },
+    {
+     "l": "Relay track",
+     "to": "track",
+     "dir": "e",
+     "icon": "stand"
+    },
+    {
+     "l": "Changing room",
+     "to": "lockers",
+     "dir": "w",
+     "icon": "shirt"
+    },
+    {
+     "l": "Collect your medal",
+     "to": "hall",
+     "icon": "star",
+     "if": "win>=2&race>=2&medal=0",
+     "set": "medal=1,respect+=3",
+     "say": "Brooke hangs it around your neck and steps back. \"Ruby standard,\" she says, loud enough for everybody. It is a bottle cap on a shoelace. You are never taking it off."
+    },
+    {
+     "l": "Challenge Brooke herself",
+     "icon": "shield",
+     "if": "medal=1",
+     "game": "sequence",
+     "length": 8,
+     "pace": 430,
+     "win": "medal=2,respect+=5",
+     "won": "Eight throws, eight catches, and then the ninth, which she did not see coming. The whistle falls out of her mouth. \"Same time tomorrow,\" she says, smiling for the first time this term.",
+     "lost": "The ball arrives before the sound of it. \"Same time tomorrow,\" says Brooke kindly."
+    },
+    {
+     "l": "Back to the game",
+     "exit": 1,
+     "icon": "back"
+    }
+   ]
+  },
+  "court": {
+   "t": "Dodgeball Court",
+   "d": "Two teams of adults who should all know better. JENNIFER, twenty-four, captain of the blues, apologises before every throw and never misses. TANYA, twenty-six, captain of the reds, does neither.\n\"Pick a side,\" says Tanya. \"Mine wins. Hers is nice.\"",
+   "prompt": "indoor dodgeball court, two team captains in their twenties in blue and red sports clothes, clean digital painting, thin dark outlines, adults only, no text, 1:1",
+   "icon": "bolt",
+   "wall": "#8a4a3a",
+   "who": [
+    {
+     "id": "jen",
+     "n": "Jennifer",
+     "col": "#8fd0ff"
+    },
+    {
+     "id": "tanya",
+     "n": "Tanya",
+     "col": "#c79bff"
+    }
+   ],
+   "c": [
+    {
+     "l": "Join Jennifer's blues",
+     "who": "jen",
+     "to": "court",
+     "if": "team=0",
+     "set": "team=1,respect+=1",
+     "say": "\"Oh good,\" says Jennifer. \"Sorry. I mean welcome. Sorry.\" She hands you a blue armband over the one you already have."
+    },
+    {
+     "l": "Join Tanya's reds",
+     "who": "tanya",
+     "to": "court",
+     "if": "team=0",
+     "set": "team=2,trick=1",
+     "say": "Tanya looks you up and down. \"You are the decoy.\" It is the closest thing to a compliment she gives all evening. She also shows you how to throw with the wrong hand."
+    },
+    {
+     "l": "Play a match",
+     "s": "Dodge at the right moment",
+     "icon": "bolt",
+     "game": "timing",
+     "zone": 17,
+     "speed": 1.35,
+     "need": "team>0",
+     "no": "Pick a side first.",
+     "win": "win+=1,respect+=1",
+     "won": "You step aside, and the ball sails on into the scoreboard, which gives your team a point out of fright.",
+     "lost": "The ball finds you. They always do. You spend the rest of the match holding the spare ones."
+    },
+    {
+     "l": "Use Tanya's wrong-hand throw",
+     "icon": "hand",
+     "if": "trick=1",
+     "game": "timing",
+     "zone": 25,
+     "speed": 1.5,
+     "win": "win+=1",
+     "won": "Nobody is watching your left hand. Nobody ever is. Out goes their captain.",
+     "lost": "You hit Brooke. Everybody becomes very interested in the ceiling."
+    },
+    {
+     "l": "Ask Jennifer why she stays",
+     "who": "jen",
+     "to": "court",
+     "if": "respect>=3",
+     "set": "secret=1",
+     "say": "\"In the day school they grade what you let them do to you,\" she says. \"Here they grade what you can do. Sorry. That came out very serious.\""
+    },
+    {
+     "l": "Back to the gym",
+     "to": "hall",
+     "dir": "s",
+     "icon": "back"
+    }
+   ]
+  },
+  "track": {
+   "t": "Relay Track",
+   "d": "A painted oval around the hall, with a slope nobody admits to. RAYE, twenty-eight, has already warmed up twice. LOTTIE, twenty-three, is tying her laces together with great care.\n\"It is a race for two,\" says Raye. \"The baton is a full cup of water. Every drop on the floor is a second. You do not get to put it down.\"",
+   "prompt": "indoor running track at night, two athletes in their twenties with a relay baton, clean digital painting, thin dark outlines, adults only, no text, 1:1",
+   "icon": "stand",
+   "wall": "#3a5a7a",
+   "who": [
+    {
+     "id": "raye",
+     "n": "Raye",
+     "col": "#9be8b0"
+    },
+    {
+     "id": "lottie",
+     "n": "Lottie",
+     "col": "#ffd27a"
+    }
+   ],
+   "c": [
+    {
+     "l": "Run with Raye",
+     "s": "Fast: keep the rhythm",
+     "who": "raye",
+     "icon": "stand",
+     "game": "sequence",
+     "length": 6,
+     "pace": 430,
+     "win": "race+=1,respect+=1",
+     "won": "She sets a pace that should be illegal and you keep it. The cup arrives full. Raye looks at it, then at you, and nods once.",
+     "lost": "You arrive. The water arrives a little later."
+    },
+    {
+     "l": "Run with Lottie",
+     "s": "Slow: remember the way",
+     "who": "lottie",
+     "icon": "map",
+     "game": "memory",
+     "pairs": 6,
+     "tries": 15,
+     "win": "race+=1,respect+=1",
+     "won": "Lottie forgets the route twice and you remember it three times. Together that makes one lap, and not a drop lost.",
+     "lost": "You both remember different routes, with confidence, and meet again at the start."
+    },
+    {
+     "l": "Warn Lottie about her laces",
+     "who": "lottie",
+     "to": "track",
+     "if": "lap=0",
+     "set": "lap=1,respect+=1",
+     "say": "\"I know,\" she says. \"If I fall at the start I cannot fall later.\" You think about that for longer than you expected."
+    },
+    {
+     "l": "Back to the gym",
+     "to": "hall",
+     "dir": "w",
+     "icon": "back"
+    }
+   ]
+  },
+  "lockers": {
+   "t": "Changing Room",
+   "d": "Rows of dented lockers with the names of every class the academy cancelled. Towels, steam, and a lost property box with its own opinion.\nA poster shows four armbands and the words: YOU ARE NOT THE COLOUR ON YOUR ARM. Somebody has underlined it. Somebody else has corrected the spelling.",
+   "prompt": "a retro gym changing room with dented lockers, towels and steam, no people, clean digital painting, thin dark outlines, adults only, no text, 1:1",
+   "icon": "shirt",
+   "wall": "#4f6a66",
+   "c": [
+    {
+     "l": "Search the lost property box",
+     "icon": "bag",
+     "if": "towel=0",
+     "game": "cups",
+     "moves": 8,
+     "win": "towel=1,respect+=1",
+     "won": "Under one lid is a dry towel with your name already sewn in. You decide not to think about that.",
+     "lost": "A single sock. It is warm."
+    },
+    {
+     "l": "Open the locker without a name",
+     "to": "staff",
+     "icon": "key",
+     "need": "respect>=5",
+     "no": "It does not open for strangers. Earn some respect in here first."
+    },
+    {
+     "l": "Sit down for a minute",
+     "to": "lockers",
+     "say": "Nobody is grading this minute. You had forgotten that there were such minutes."
+    },
+    {
+     "l": "Back to the gym",
+     "to": "hall",
+     "dir": "e",
+     "icon": "back"
+    }
+   ]
+  },
+  "staff": {
+   "t": "Behind the Lockers",
+   "d": "A narrow staff room with one lamp. On the wall hangs the old timetable: dodgeball, relay, swimming, all crossed out in the same neat ink, and next to each the word UNPROFITABLE.\nBrooke's contract lies on the desk. Her last day was eleven years ago. Nobody told her, or she did not listen.",
+   "prompt": "a small staff room behind lockers, one desk lamp, old timetable on the wall, no people, clean digital painting, thin dark outlines, adults only, no text, 1:1",
+   "icon": "book",
+   "wall": "#5a4a32",
+   "c": [
+    {
+     "l": "Tell Brooke",
+     "to": "hall",
+     "if": "secret<2",
+     "set": "secret=2,respect+=2",
+     "say": "She reads it, folds it into a paper plane and throws it the length of the hall. Nobody dodges. \"Class starts at eight,\" she says."
+    },
+    {
+     "l": "Hide it again",
+     "to": "lockers",
+     "if": "secret<2",
+     "set": "secret=2,respect+=1",
+     "say": "You put it back exactly as it was. Some doors stay open because nobody mentions them."
+    },
+    {
+     "l": "Back to the changing room",
+     "to": "lockers",
+     "icon": "back"
+    }
+   ]
+  }
+ }
+}
