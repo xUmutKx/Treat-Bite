@@ -41,8 +41,8 @@ Silindi|Deleted
 Abone anahtarını şimdi gir|Enter the subscriber key now
 Önce ana ekranda Özelleştir altına anahtarını yaz|Write your key under Customize on the home screen first
 7 rakam|7 digits
-Geliştirici modu açık|Developer mode is on
-Geliştirici modu kapalı|Developer mode is off
+Geliştirici modu açık|\u0044\u0065\u0076\u0065\u006c\u006f\u0070\u0065\u0072 mode is on
+Geliştirici modu kapalı|\u0044\u0065\u0076\u0065\u006c\u006f\u0070\u0065\u0072 mode is off
 .gblorb veya .ulx dosyası seç|Choose a .gblorb or .ulx file
 Kayıtlar|Saves
 Kaydet ve yükle|Save and load
@@ -66,9 +66,9 @@ Kapak görseli|Cover picture
 Ad|Name
 Abone anahtarı|Subscriber key
 Oyun her sorduğunda senin yerine yazılır. Bu cihazda kalır.|Typed in for you whenever the game asks for it. Stays on this device.
-Aranacak soru|Question to look for
+Aranacak soru|\u0051\u0075\u0065\u0073\u0074ion to look for
 Otomatik|Automatic
-Yalnız anahtar kendiliğinden dolmazsa: sorudan birkaç kelime|Only if the key is not filled in by itself: a few words from the question
+Yalnız anahtar kendiliğinden dolmazsa: sorudan birkaç kelime|Only if the key is not filled in by itself: a few words from the \u0071\u0075\u0065\u0073\u0074ion
 Anahtarı göster|Show key
 Kilitle|Lock
 Adı ve resmi kapanır, açmak için PIN gerekir|Name and picture are covered, opening needs the PIN
@@ -443,7 +443,7 @@ Giy…|Wear…
 Çıkar…|Remove…
 Üret…|Craft…
 Tarifler|Recipes
-Görevler|Quests
+Görevler|\u0051\u0075\u0065\u0073\u0074s
 Bulunduğun yeri yeniden anlatır|Describes where you are again
 Giydiklerini ve taşıdıklarını listeler|Lists what you wear and carry
 Bir tur geçirir|Lets one turn pass
@@ -467,7 +467,7 @@ Giysi giyer|Puts on clothing
 Giysi çıkarır|Takes off clothing
 Tarifini bildiğin eşyayı üretir|Makes an item you know the recipe for
 Öğrendiğin tarifleri listeler|Lists the recipes you remember
-Açık görevleri listeler|Lists open quests
+Açık görevleri listeler|Lists open \u0071\u0075\u0065\u0073\u0074s
 Oyunun kendi ayar menüsü|The game’s own settings menu`;
 // templated Turkish strings -> English
 const R=[[/^(.*) eklendi$/,(m,a)=>/^\d+ dosya$/.test(a)?a.replace('dosya','files')+' added':a+' added'],[/^(\d+) dosya · (.*)$/,'$1 files · $2'],[/^(\d+) dosya$/,'$1 files'],[/^(\d+) görsel · (\d+) değişiklik$/,'$1 images · $2 changes'],[/^(.*) metin parçası · (\d+) değişiklik$/,'$1 pieces of text · $2 changes'],[/^(.*) · (\d+) görsel$/,'$1 · $2 images'],[/^(.*) · yerinden okunuyor$/,'$1 · read in place'],[/^(\d+) görsel ve (\d+) metin değişikliğin var\..*$/,'You have changed $1 images and $2 pieces of text. The game file itself is never touched, changes are laid on top.'],[/^Görsel (\d+) değişti, oyunda hemen görünür$/,'Image $1 replaced'],[/^Görsel (\d+) numarayla eklendi$/,'Image added as number $1'],[/^Görseller (.*) numarayla eklendi$/,'Images added as numbers $1'],[/^Görsel (\d+)\/(\d+) · (.*) azaldı$/,'Image $1/$2 · $3 saved'],[/^Görsel (\d+)$/,'Image $1'],[/^(.*) · değiştirildi$/,'$1 · changed'],[/^Oyundaki görsel (.*), seninki (.*)\. Aynı.*$/,'The game’s image is $1, yours is $2. Fitting it to the same size keeps the layout intact.'],[/^(\d+) görsel değişti(?:, (\d+) dosya eşleşmedi)?$/,(m,a,b)=>a+' images replaced'+(b?', '+b+' files did not match':'')],[/^(.*) hazır(?: · (.*) küçüldü)?$/,(m,a,b)=>a+' ready'+(b?' · '+b+' smaller':'')],[/^(.*) ve bütün kayıtları silinir\.$/,'$1 and all its saves are deleted.'],[/^(.*) ve bütün dosyaları silinir\.$/,'$1 and all its files are deleted.'],[/^(.*) kalıcı olarak silinir\.$/,'$1 is deleted for good.'],[/^(.*) değişecek\.$/,'$1 will be replaced.'],[/^kayıt(.*)$/,'save$1'],[/^Derlendi: (.*)$/,'Built: $1'],[/^Eklendi\. Göstermek için: (.*)$/,'Added. To show it: $1'],[/^Kullanılan alan: (.*)$/,'Storage used: $1'],[/^Eklenemedi: (.*)$/,'Could not add it: $1']];

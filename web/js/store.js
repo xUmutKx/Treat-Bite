@@ -30,11 +30,11 @@ export class Source{
   msg(){return this.file?{file:this.file}:{url:location.origin+this.url}}
 }
 export async function source(g){
-  if(live.has(g.id))return live.get(g.id);let s;
+  if(live.has(g.id))return live.get(g.id);let s;const own=g;if(g.of){g=await get('games',g.of);if(!g)throw Error('The game this one is made from was deleted')}
   if(g.store==='native')s=new Source(g);
   else if(g.store==='opfs'){const r=await navigator.storage.getDirectory();s=new Source(g,await(await(await r.getDirectoryHandle('games')).getFileHandle(g.id)).getFile())}
   else{const b=await get('meta','blob:'+g.id);if(!b)throw Error('Oyun dosyası bu cihazda bulunamadı, tekrar ekle');s=new Source(g,b)}
-  live.set(g.id,s);return s;
+  live.set(own.id,s);return s;
 }
 async function finish(g,src,onp){
   g.idx=src.url?await(await fetch(src.url+'/walk')).json().then(j=>{if(j.err)throw Error(j.err);return j}):await indexBlorb((o,n)=>src.bytes(o,n),g.size,p=>onp&&onp(.9+p*.1));
@@ -69,8 +69,8 @@ export async function importNative(copy,onp){
 export async function adoptNative(r){const g={id:r.id,name:r.name,title:gname(r.name),author:'',size:r.size,added:Date.now(),last:0,store:'native',linked:!!r.linked};try{return await finish(g,new Source(g))}catch(e){TB.delGame(r.id);throw e}}
 export async function importBytes(name,bytes,extra){return importFile(new File([bytes],name),null,extra)}
 export async function removeGame(g){
-  live.delete(g.id);if(g.store==='native')TB.delGame(g.id);else if(g.store==='opfs')await(await(await navigator.storage.getDirectory()).getDirectoryHandle('games')).removeEntry(g.id).catch(()=>{});
-  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id),...['names:','uname:','v3:','v3p:','cover:','hot:','btn:','dims:','run:','ui:'].map(k=>del('meta',k+g.id)),...[0,1,2].flatMap(i=>[del('meta','run:'+g.id+':'+i),del('meta','ui:'+g.id+':'+i)]),tx('meta','readwrite',o=>o.delete(IDBKeyRange.bound('jit:'+g.id,'jit:'+g.id+':~')))]);
+  live.delete(g.id);if(g.of);else if(g.store==='native')TB.delGame(g.id);else if(g.store==='opfs')await(await(await navigator.storage.getDirectory()).getDirectoryHandle('games')).removeEntry(g.id).catch(()=>{});
+  await Promise.all([del('games',g.id),del('meta','blob:'+g.id),del('meta','txt:'+g.id),del('meta','story:'+g.id),delAll('files',g.id),delAll('ov',g.id),...['goal:','names:','uname:','v3:','v3p:','cover:','hot:','btn:','dims:','run:','ui:'].map(k=>del('meta',k+g.id)),...[0,1,2].flatMap(i=>[del('meta','run:'+g.id+':'+i),del('meta','ui:'+g.id+':'+i)]),tx('meta','readwrite',o=>o.delete(IDBKeyRange.bound('jit:'+g.id,'jit:'+g.id+':~')))]);
 }
 // width and height of every picture, read once: the game asks for them hundreds of times per move
 export async function imgSizes(g,src){const k='dims:'+g.id;let d=await get('meta',k);if(d)return d;if(src.url)try{const r=await fetch(src.url+'/dims');if(r.ok){d=await r.json();if(Array.isArray(d)){await put('meta',k,d);return d}}}catch{}return null}

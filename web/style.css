@@ -150,3 +150,6 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stage
 .mn.big.bn{visibility:hidden}.stage .sel{z-index:4}
 #play.land[data-mode=game]:has(.v3:not([hidden]):not(.sm)) .cap{left:56px;max-width:calc(50% - 158px);max-height:44%;font-size:12.5px}
 #play.land[data-mode=game]:has(.hud.tk) .cap{display:none}
+.gl2{position:relative;display:flex;gap:12px;align-items:center;padding:12px 2px 14px;border-bottom:1px solid var(--line)}.gl2 div{flex:1}.gl2 b,.gl2 small{display:block}.gl2 small{color:var(--mut);font-size:13px}.gl2 .bgk{color:#ff8ad0}.gl2 i{font-style:normal;font-size:13px;color:var(--mut)}.gl2 u{position:absolute;left:0;bottom:-1px;height:2px;background:var(--acc)}.gl2.ok{opacity:.6}
+.bst{display:flex;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}.bst img{width:64px;height:84px;object-fit:cover;object-position:50% 0;border-radius:10px;background:#000;flex:none}.bst small{display:block;color:var(--mut)}.bst p{margin:5px 0 0;font-size:14px;line-height:1.4}
+.ma{position:absolute;left:30px;top:56px;width:28px;height:28px;z-index:2;pointer-events:none;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 3px #000)}.ma::before{content:'';position:absolute;inset:0;background:#fff;clip-path:polygon(50% 0,92% 100%,50% 74%,8% 100%)}.v3.st .ma{top:90px}.mm[hidden]+.ma,.v3.sm .ma,.v3.ed .ma{display:none}

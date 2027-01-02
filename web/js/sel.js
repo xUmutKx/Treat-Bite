@@ -1,7 +1,7 @@
 // The game's picture menus. Sideways they are shown whole; upright the same parts are put together again for a tall screen:
 // the text card on top, the figure large and standing in front of it, the thin option strips side by side behind her.
 import {h} from './ui.js';
-const RE=/^(Fetish|Handicap|Benefit|random benefits|Gender|Tutorial|Pregnancy \w+) Selection Backdrop( Disabled)?$/i;
+const RE=/^(\u0046\u0065\u0074\u0069\u0073\u0068|Handicap|Benefit|random benefits|Gender|Tutorial|Pregnancy \w+) Selection Backdrop( Disabled)?$/i;
 const P={title:[.3,0,.4,.055],text:[.034,.139,.385,.345],art:[.42,.139,.19,.345],who:[.61,.056,.347,.85],foot:[.335,.91,.33,.08]};
 // makes the black around the figure see-through, starting from the edges, so outlines inside stay
 function clear(c){const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;let I;try{I=x.getImageData(0,0,W,H)}catch{return}const d=I.data,seen=new Uint8Array(W*H),st=[];const dark=i=>d[i*4]<16&&d[i*4+1]<16&&d[i*4+2]<18;

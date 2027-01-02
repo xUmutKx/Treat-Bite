@@ -75,11 +75,11 @@ onmessage=async({data:m})=>{
   case'init':{
     src=m.src;idx=m.idx;gid=m.gid;if(m.dims)for(const[n,w,h]of m.dims)dims.set(n,w?{w,h}:null);for(const n in ovImg=m.ovImg||{})dims.delete(+n);ovImg=m.ovImg||{};for(const e of idx.res){if(e[0]==='Pict')pict.set(e[1],e);else if(e[0]==='Data')data.set(e[1],e)}
     for(const[k,v]of m.files)host.files.set(k,v);
-    let story=m.story||rd(idx.story[0],idx.story[1]);m.story=null;
+    let story=m.story||rd(idx.story[0],idx.story[1]);m.story=null;if(m.patch){story=story.slice();for(const[a,b]of m.patch)story.set(b,a)}
     const rt=await WebAssembly.compile(await(await fetch(new URL('./rt.wasm',import.meta.url))).arrayBuffer());
     let hot=m.hot;const key=[32,36,24,12].map(o=>((story[o]<<24|story[o+1]<<16|story[o+2]<<8|story[o+3])>>>0).toString(16)).join('');
     try{const r=await fetch(new URL('../hot/'+key+'.json',import.meta.url));if(r.ok)hot=[...new Set([...(await r.json()),...(hot||[])])]}catch{}
-    skey=key+(m.texts&&m.texts.size?':t':'');const J=await loadJit();let run=null;if(m.resume)try{run=await dbGet('run:'+gid+(m.slot>=0?':'+m.slot:''));slotN=m.slotN??0;if(run&&(run.v!==1||run.key!==skey))run=null}catch{}
+    skey=key+(m.texts&&m.texts.size?':t':'')+(m.patch?':p':'');const J=await loadJit();let run=null;if(m.resume)try{run=await dbGet('run:'+gid+(m.slot>=0?':'+m.slot:''));slotN=m.slotN??0;if(run&&(run.v!==1||run.key!==skey))run=null}catch{}
     glk=new Glk(host,m.metrics);vm=new VM(rt,story,glk,{undoMax:12,hot,jit:J,keepJit:true,boot:J?600:1200});story=null;vm.hotN=vm.used.size;glk.attach(vm);if(m.texts&&m.texts.size)vm.setOverrides(m.texts);
     if(run){ // pick the game up exactly where it was
       vm.act=null;if(vm.deserialize(run.d)){vm.popStk0?.();vm.u8.set(run.ap,C.AP);for(const[f,n]of run.acc)vm.misc(0x180,n,f);vm.u8.set(run.rng,C.RNG);vm.prot=run.prot;vm.s(C.IOSYS,run.io[0]);vm.s(C.IOROCK,run.io[1]);vm.setStr(run.io[2]);vm.relearn();vm.s(C.SUSP,1);vm.s(C.OUTN,0);glk.load(run.glk);glk.layoutDirty=true;for(const w of glk.win.values())w.last=null;host.timer(glk.timer);started=true;base={s:vm.snap(),q:glk.dump()};dirty=false;marks.push({turn:turns,s:base.s,q:glk.reqs()});postMessage({t:'resumed',at:run.t});glk.update();rest();break}

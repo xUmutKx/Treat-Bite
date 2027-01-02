@@ -42,7 +42,7 @@ export class Hud{
     const left=(a,b)=>{let m=W,at=0;for(let y=y0+t*a|0;y<y0+t*b;y++)for(let x=x0;x<m;x++)if(on(x,y)){m=x;at=y;break}return[m,at]};let bx,by,bw,bh;
     if(k==='slap'){const[x,y]=left(.38,.6);bw=w*.22;bh=t*.11;bx=x;by=y-bh*.55}else{const a=k==='kick'?.875:.66,b=k==='kick'?1:.78;const[x]=left(a,b);bx=x;by=y0+t*a;bw=w*.3;bh=t*(b-a)}
     const c=h('canvas',{width:Math.max(8,bw|0),height:Math.max(8,bh|0)});c.getContext('2d').drawImage(D,bx,by,bw,bh,0,0,c.width,c.height);return c}
-  // ---- questions and "press a key" moments
+  // ---- \u0071\u0075\u0065\u0073\u0074ions and "press a key" moments
   talk(d){ // d: {text, opts:[[label,key]], cont} or null
     if(!d){this.dlg.hidden=true;this.el.classList.remove('tk');return}this.close();const who=this.foes?.[0],yn=d.opts&&d.opts.length===2&&/^yes$/i.test(d.opts[0][0]),pic=who?.tex&&h('canvas',{class:'por'});if(pic){const t=who.tex,q=Math.min(t.width,t.height*.42);pic.width=pic.height=160;pic.getContext('2d').drawImage(t,(t.width-q)/2,0,q,q,0,0,160,160)}
     const B=d.menu?d.menu.map(([l,f])=>h('button',{onclick:f},l)):yn?d.opts.map(([l,k],i)=>h('button',{class:i?'no':'yes','aria-label':l,onclick:()=>this.p.char(k)},I(i?'x':'check'),h('span',{},l))):(d.opts||[['Continue',' ']]).map(([l,k])=>h('button',{onclick:()=>this.p.char(k)},l));
